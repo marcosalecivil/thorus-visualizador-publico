@@ -1,0 +1,12 @@
+node_modules
+dist
+dados
+dados-teste
+amostras
+.git
+.env
+*.tgz
+dist-link
+chaves
+telas
+LEIAME.md

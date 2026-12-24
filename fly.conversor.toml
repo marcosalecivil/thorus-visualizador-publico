@@ -1,0 +1,39 @@
+# Máquina conversora do Visualizador Thórus. Forte, porém ligada só quando há modelo novo: o site a acorda pela rede privada e ela desliga sozinha.
+# Não tem endereço público, não guarda dados e não conhece a chave do Google.
+app = "thorus-visualizador-conversor"
+primary_region = "gru"
+kill_signal = "SIGTERM"
+kill_timeout = 10
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  OCIOSO_MIN = "5"
+  CONVERSORES = "3"
+  CONVERSOR_MB = "6500"
+  TZ = "America/Sao_Paulo"
+
+[processes]
+  app = "node servidor/entrada.mjs conversor"
+
+[http_service]
+  internal_port = 8080
+  force_https = false
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 8
+    hard_limit = 20
+
+[[restart]]
+  policy = "on-failure"
+  retries = 3
+
+[[vm]]
+  size = "performance-4x"
+  memory = "8gb"

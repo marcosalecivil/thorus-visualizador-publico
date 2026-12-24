@@ -1,0 +1,11 @@
+{
+  "nome": "Edifício Modelo",
+  "arquivos": [
+    "ARQ.ifc",
+    "EST.ifc",
+    "HID.ifc",
+    "ELE.ifc",
+    "INC.ifc",
+    "CLI.ifc"
+  ]
+}

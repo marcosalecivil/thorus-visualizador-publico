@@ -1,0 +1,15 @@
+// Prancha de exemplo do pavimento tipo: A2, escala 1:50, girada 0°. Origem do modelo em (260, 860) pt.
+import { writeFileSync } from 'node:fs';
+const K = (1000 / 50) * (72 / 25.4), W = 1684, H = 1191, X = (x) => (260 + x * K).toFixed(2), Y = (y) => (H - 860 + y * K).toFixed(2), o = [];
+const ret = (x, y, w, h, op) => o.push(`${X(x)} ${Y(y)} ${(w * K).toFixed(2)} ${(h * K).toFixed(2)} re ${op}`), lin = (...p) => o.push(p.map(([x, y], i) => `${X(x)} ${Y(y)} ${i ? 'l' : 'm'}`).join(' ') + ' S'), txt = (x, y, t, s = 11, b = 0) => o.push(`BT /F${b} ${s} Tf ${x} ${y} Td (${t.replace(/[^\x20-\x7e]/g, (c) => '\\' + c.charCodeAt(0).toString(8))}) Tj ET`), rot = (x, y, t, s) => txt(X(x), Y(y), t, s);
+o.push('2 w 20 20 1644 1151 re S 0.8 w'); ret(-0.095, -0.095, 16.19, 10.19, 'S'); ret(0.095, 0.095, 15.81, 9.81, 'S');
+for (const y of [4.2, 6.4]) for (const [a, b] of [[0, 6.5], [9.5, 16]]) { lin([a, y - 0.07], [b, y - 0.07]); lin([a, y + 0.07], [b, y + 0.07]); }
+for (const x of [6.5, 9.5]) { lin([x - 0.07, 0], [x - 0.07, 10]); lin([x + 0.07, 0], [x + 0.07, 10]); } for (const x of [3.18, 12.82]) { lin([x - 0.07, 6.4], [x - 0.07, 10]); lin([x + 0.07, 6.4], [x + 0.07, 10]); }
+o.push('0.16 g'); for (const y of [0, 4.2, 6.4, 10]) for (const x of [0, 6.5, 9.5, 16]) ret(Math.min(Math.max(x - 0.11, -0.11), 15.89), Math.min(Math.max(y - 0.25, -0.11), 9.61), 0.22, 0.5, 'f');
+o.push('0.9 0.6 0.1 RG 1.2 w'); for (const s of [0, 1]) { const m = (x) => (s ? 16 - x : x); lin([m(6.3), 1.5], [m(3.25), 2.1], [m(3.1), 5.3], [m(1.6), 8.2]); lin([m(3.1), 5.3], [m(4.85), 8.2]); lin([m(6.3), 1.5], [m(5.3), 5.3]); } o.push('0 g 0 G');
+for (const s of [0, 1]) { const m = (x) => (s ? 16 - x - 1 : x); rot(m(2.4), 1.2, 'SALA', 13); rot(m(1), 9, 'DORM. 1', 11); rot(m(4.3), 9, 'DORM. 2', 11); rot(m(0.6), 5.7, 'BANHO', 9); rot(m(4.8), 5.8, 'COZINHA', 9); } rot(7.5, 3.6, 'HALL', 11); rot(1.2, 3.2, 'cota 6,50 m · eletroduto DN 25', 4);
+txt(1230, 120, 'PAVIMENTO TIPO', 22, 1); txt(1230, 92, 'Planta de elétrica · escala 1:50', 14); txt(1230, 68, 'Edifício Modelo · prancha de exemplo', 12);
+const c = Buffer.from(o.join('\n'), 'latin1'), ob = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<</Font<</F0 5 0 R/F1 6 0 R>>>>>>`, null, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
+let pdf = Buffer.from('%PDF-1.4\n'); const pos = []; ob.forEach((b, i) => { pos.push(pdf.length); pdf = Buffer.concat([pdf, Buffer.from(`${i + 1} 0 obj\n`), b ? Buffer.from(b) : Buffer.concat([Buffer.from(`<</Length ${c.length}>>\nstream\n`), c, Buffer.from('\nendstream')]), Buffer.from('\nendobj\n')]); });
+const xr = pdf.length; pdf = Buffer.concat([pdf, Buffer.from(`xref\n0 7\n0000000000 65535 f \n${pos.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 7/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`)]);
+writeFileSync(new URL('../amostras/PRANCHA-TIPO.pdf', import.meta.url), pdf); console.log('PRANCHA-TIPO.pdf', pdf.length, 'bytes');

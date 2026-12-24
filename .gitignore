@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-link
+dados
+dados-teste
+telas
+chaves
+.env
+*.tgz
+*.log
+.DS_Store
+# chaves do Google e afins nunca entram no repositório
+*service-account*.json
+google*.json
+*.pem

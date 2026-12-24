@@ -1,0 +1,23 @@
+// Busca única: ambientes, pranchas, peças e sistemas do prédio inteiro, propriedades do pavimento aberto, tarefas e comentários.
+import { h, abrirPainel, acoes, bt, ui } from './ui.js';
+import { nomePrancha, CAMADAS } from './camadas.js';
+const limpo = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), NOME = Object.fromEntries(CAMADAS.map((c) => [c.id, c.nome]));
+export const bate = (texto, q) => { const t = limpo(texto); return limpo(q).split(/\s+/).filter(Boolean).every((p) => t.includes(p)); };
+export function painelBusca(ctx, ir, inicial = '') {
+  const e = h('input', { type: 'search', value: inicial, placeholder: 'Ambiente, prancha, peça, sistema ou tarefa', 'aria-label': 'Buscar no projeto', autocomplete: 'off' }), saida = h('div', { className: 'achados' }); let vez = 0, t;
+  const linha = (nome, sub, f) => h('div', { className: 'item' }, h('button', { onclick: () => { ctx.ultimaBusca = e.value; f(); } }, nome, sub && h('small', {}, sub))), bloco = (nome, l, max = 8) => l.length ? [h('h3', {}, nome), ...l.slice(0, max), l.length > max && h('p', { className: 'nota' }, `Mais ${l.length - max}. Escreva mais uma palavra para reduzir.`)] : [];
+  const pavs = (m) => { const l = [...m.keys()].sort((a, b) => a - b); return l.length > 3 ? `${l.length} pavimentos` : l.map((p) => ctx.proj.pavs[p]?.nome).join(', '); }, soma = (m) => [...m.values()].reduce((a, b) => a + b, 0);
+  const buscar = async () => {
+    const q = e.value.trim(), v = ++vez; if (q.length < 2) return saida.replaceChildren(h('p', { className: 'nota' }, 'Escreva ao menos duas letras. Exemplos: suíte, esgoto, quadro, pilar, 302.'));
+    const { pecas, sistemas, ambientes } = ctx.indice, amb = ambientes.filter((a) => bate(a.nome + ' ' + ctx.proj.pavs[a.pav].nome, q)).map((a) => linha(a.nome, ctx.proj.pavs[a.pav].nome, () => ir.ambiente(a)));
+    const pr = ctx.proj.arquivos.filter((a) => a.tipo === 'prancha' && a.meta.m && bate(a.nome + ' ' + nomePrancha(a), q)).map((a) => linha(nomePrancha(a), a.nome, () => ir.prancha(a)));
+    const si = sistemas.filter((s) => bate(s.grupo + ' ' + NOME[s.camada], q)).map((s) => linha(s.grupo, `${NOME[s.camada]} · ${soma(s.pavs).toLocaleString('pt-BR')} peças · ${pavs(s.pavs)}`, () => onde(s.grupo, s.pavs, (p) => ir.sistema(s, p))));
+    const pe = pecas.filter((s) => bate(s.nome + ' ' + s.grupo, q)).sort((a, b) => soma(b.pavs) - soma(a.pavs)).map((s) => linha(s.nome, `${NOME[s.camada]} · ${soma(s.pavs).toLocaleString('pt-BR')} peças · ${pavs(s.pavs)}`, () => onde(s.nome, s.pavs, (p) => ir.peca(s, p))));
+    const re = ['tarefa', 'comentario', 'favorito'].flatMap((k) => ctx.regs?.lista(k) ?? []).filter((r) => bate(r.dados.texto ?? r.dados.nome ?? '', q)).map((r) => linha(r.dados.texto ?? r.dados.nome, { tarefa: 'Tarefa', comentario: 'Comentário', favorito: 'Favorito' }[r.tipo], () => ir.registro(r)));
+    const tudo = [...bloco('Ambientes', amb), ...bloco('Sistemas', si), ...bloco('Peças', pe), ...bloco('Pranchas', pr), ...bloco('Tarefas, comentários e favoritos', re)], extra = h('div', { className: 'achados' }); saida.replaceChildren(...tudo.filter(Boolean), extra);
+    if (q.length < 3) return; const pv = ctx.cena.pav, vals = await ir.propriedades().catch(() => null); if (v !== vez) return; const l = []; if (vals) for (const [k, m] of vals) { const por = new Map(); for (const x of m.values()) if (bate(x, q) || (bate(k, q) && String(x).length < 60)) por.set(x, (por.get(x) ?? 0) + 1); for (const [x, n] of por) l.push({ k, x, n }); if (l.length > 400) break; }
+    extra.replaceChildren(...bloco('Propriedades neste pavimento', l.sort((a, b) => a.n - b.n).map((o) => linha(`${o.k}: ${o.x}`, `${o.n.toLocaleString('pt-BR')} ${o.n === 1 ? 'peça' : 'peças'} em ${ctx.proj.pavs[pv].nome}`, () => ir.propriedade(o)))).filter(Boolean)); if (!tudo.length && !l.length) saida.replaceChildren(h('p', {}, 'Nada encontrado com essas palavras.'));
+  };
+  const onde = (nome, m, f) => { const l = [...m].sort((a, b) => b[0] - a[0]); if (l.length === 1) return f(l[0][0]); const aqui = m.get(ctx.cena.pav); abrirPainel(nome, acoes(bt('Voltar à busca', () => painelBusca(ctx, ir, ctx.ultimaBusca))), aqui && acoes(bt(`Ver neste pavimento (${aqui})`, () => f(ctx.cena.pav), 'cheio')), h('h3', {}, 'Em qual pavimento?'), ...l.map(([p, n]) => linha(ctx.proj.pavs[p].nome, `${n.toLocaleString('pt-BR')} ${n === 1 ? 'peça' : 'peças'}`, () => f(p)))); };
+  e.oninput = () => { clearTimeout(t); t = setTimeout(buscar, 160); }; abrirPainel('Buscar', e, saida); buscar(); if (matchMedia('(pointer:fine)').matches || !inicial) e.focus(); ui.refazer = null;
+}

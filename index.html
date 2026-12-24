@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D0533">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thórus Obra">
+<meta name="format-detection" content="telephone=no">
+<title>Thórus · Visualizador de obra</title>
+<link rel="icon" href="./marca/logo-roxo.png">
+<link rel="manifest" href="./manifesto.webmanifest">
+<link rel="apple-touch-icon" href="./marca/icone-192.png">
+<link rel="stylesheet" href="./src/estilo.css">
+<link rel="stylesheet" href="./src/celular.css">
+</head>
+<body data-foco="dividida" data-modo="pavimento">
+<i id="medida" aria-hidden="true"></i>
+<header class="topo">
+  <img src="./marca/logo-branco.png" alt="Thórus Engenharia" class="logo">
+  <button class="projeto" id="projeto" title="Trocar de projeto">Carregando…</button>
+  <p class="rede" id="rede" role="status" hidden></p>
+  <nav class="areas" aria-label="Áreas do projeto"><button class="bt claro ic" id="bt-buscar" aria-label="Buscar no projeto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Buscar</span></button><button class="bt claro larga" data-area="tarefas">Ajustes</button><button class="bt claro larga" data-area="checklists">Checklists</button><button class="bt claro larga" data-area="documentos">Documentos</button><button class="bt cheio" data-area="menu">Menu</button></nav>
+  <input type="file" id="arquivo" accept=".ifc" multiple hidden>
+</header>
+<main class="palco">
+  <section class="quadro planta" id="q-planta" aria-label="Planta do pavimento">
+    <canvas id="c-planta"></canvas>
+    <p class="etiqueta" id="et-planta"></p>
+    <select class="fonte" id="fonte" aria-label="Desenho da planta" hidden></select>
+    <div class="ctl"><button id="bt-planta" aria-label="Opções da planta" title="Opções da planta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button><button id="bt-enquadrar" aria-label="Enquadrar a planta" title="Enquadrar a planta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+    <div class="modos sub" id="sub-planta" role="group" aria-label="Medição na planta" hidden></div>
+    <div class="doca" id="doca-planta" role="toolbar" aria-label="Ferramentas da planta"><button data-g="comentar" class="destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4zM12 7v4M12 13.2v.1"/></svg><span>Ajuste</span></button><button data-g="recortar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14M3 7h14v14"/></svg><span>Recortar</span></button><button data-g="medir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg><span>Medir</span></button></div>
+    <p class="dica" id="dica">Toque onde você está</p>
+  </section>
+  <nav class="elevador" id="elevador" aria-label="Pavimentos"></nav>
+  <div class="divisor" id="divisor" role="group" aria-label="Divisão da tela"><i class="pega" aria-hidden="true"></i><button data-foco="planta" aria-label="Só a planta" title="Só a planta"><i class="q a"></i><span>Planta</span></button><button data-foco="dividida" aria-label="Planta e 3D juntos" title="Planta e 3D juntos"><i class="q a b"></i><span>Dividida</span></button><button data-foco="vista" aria-label="Só o 3D" title="Só o 3D"><i class="q b"></i><span>3D</span></button></div>
+  <section class="quadro vista" id="q-vista" aria-label="Vista 3D">
+    <canvas id="c-3d"></canvas>
+    <div class="sobre" id="sobre"></div>
+    <div class="modos" id="modos" role="group" aria-label="Modo de visualização">
+      <button data-modo="ambiente">Ambiente</button><button data-modo="pavimento">Pavimento</button><button data-modo="predio">Prédio</button>
+    </div>
+    <div class="estado-vista" id="estado-vista" hidden></div>
+    <div id="carregando" class="carregando" role="status" hidden>Carregando o pavimento…</div><button class="etiqueta" id="et-vista" type="button" title="O que tem neste local"></button>
+    <canvas id="regua" class="regua" hidden></canvas><div class="reta" id="reta" hidden></div>
+    <div class="subida" id="subida" role="group" aria-label="Faixa de vista" hidden></div>
+    <div class="ferramentas" id="ferramentas" role="group" aria-label="Mais ferramentas" hidden>
+      <button data-f="reta">Vista reta</button><button data-f="favoritos">Favoritos</button><button data-f="piso" id="bt-piso" hidden>Prancha no piso</button><button data-f="giro" class="so-toque">Girar com o aparelho</button><button data-f="camera" class="so-toque">Ver pela câmera</button>
+    </div>
+    <div class="doca" id="doca" role="toolbar" aria-label="Ferramentas do 3D">
+      <button data-f="camadas" class="so-cel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg><span>Camadas</span></button><button data-f="faixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11M3 16h11M19 9V3M19 15v6M16.5 5.5 19 3l2.5 2.5M16.5 18.5 19 21l2.5-2.5"/></svg><span>Faixa</span></button><button data-f="corte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Cortar</span></button><button data-f="isolar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5h7v7h-7zM3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/></svg><span>Isolar</span></button><button data-f="comentar" class="destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4zM12 7v4M12 13.2v.1"/></svg><span>Ajuste</span></button><button data-f="medir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg><span>Medir</span></button><button data-f="mais" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.4"/></svg><span>Mais</span></button>
+    </div>
+    <div class="tira" id="tira" role="toolbar" aria-label="Ferramenta em uso" hidden></div>
+    <div class="passos" id="passos" role="group" aria-label="Andar">
+      <button data-p="frente" aria-label="Andar para a frente"><i></i></button><button data-p="esq" aria-label="Andar para a esquerda"><i></i></button><button data-p="tras" aria-label="Andar para trás"><i></i></button><button data-p="dir" aria-label="Andar para a direita"><i></i></button>
+    </div>
+  </section>
+  <div class="lado so-cel" id="lado"><button id="bt-centro" aria-label="Voltar a mostrar tudo" hidden></button><button id="bt-contexto"></button><button id="bt-andar" aria-haspopup="true" aria-expanded="false" aria-controls="elevador"><b></b></button><button id="bt-ajuste" aria-label="Pedir ajuste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4zM12 7v4M12 13.2v.1"/></svg><span>Ajuste</span></button></div>
+  <button class="outra so-cel" id="bt-outra"></button>
+  <div class="manche so-cel" id="manche" role="application" aria-label="Andar: arraste para o lado que quer ir"><i></i><b></b></div>
+  <p class="hud" id="hud" role="status" hidden></p>
+  <aside class="painel" id="painel" hidden></aside>
+</main>
+<footer class="barra" id="gaveta">
+  <div class="gaveta-topo so-cel"><b>O que aparece</b><button id="gaveta-fecha" aria-label="Fechar camadas">Pronto</button></div>
+  <div class="linha" id="filtros" role="group" aria-label="Filtros de visualização"></div>
+  <div class="linha camadas" id="camadas" role="group" aria-label="Disciplinas"></div>
+</footer>
+<section class="inicio" id="inicio" hidden></section>
+<div class="espera" id="espera"><p id="espera-txt">Abrindo o projeto…</p><progress id="espera-p" max="1" value="0"></progress></div>
+<p class="aviso" id="aviso" role="status" hidden></p>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

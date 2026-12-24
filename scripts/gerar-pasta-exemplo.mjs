@@ -1,0 +1,11 @@
+// Monta uma cópia em miniatura do Drive de projetos da Thórus, com o edifício fictício, para testar sem o Google: node scripts/gerar-pasta-exemplo.mjs destino
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path';
+const raiz = resolve(import.meta.dirname, '..'), base = resolve(process.argv[2]), destino = join(base, '107_PROJETOS 2026', '26001 - Construtora Exemplo - Edifício Modelo - Cidade - SC');
+const desloca = (x, y, z) => (t) => { const p = t.match(/#(\d+)=IFCLOCALPLACEMENT\(\$,#(\d+)\)/); return t.replace(p[0], `#9999991=IFCCARTESIANPOINT((${x}.,${y}.,${z}.));\n#9999992=IFCAXIS2PLACEMENT3D(#9999991,$,$);\n#${p[1]}=IFCLOCALPLACEMENT($,#9999992)`); };
+const poe = (cam, m, f = (t) => t) => { const d = join(destino, cam); mkdirSync(dirname(d), { recursive: true }); writeFileSync(d, f(readFileSync(join(raiz, 'public/modelos', m + '.ifc'), 'utf8'))); };
+poe('04 ARQUIVOS EXTERNOS/Arquitetônico/EDM-ARQ-EXE-R01.ifc', 'ARQ'); poe('04 ARQUIVOS EXTERNOS/Arquitetônico/EDM-ARQ-EXE-R02.ifc', 'ARQ'); poe('04 ARQUIVOS EXTERNOS/Estrutural/EDM-EST-EXE-R03.ifc', 'EST');
+poe('05 MODELOS/26001-HID.ifc', 'HID'); poe('05 MODELOS/26001-PCI.ifc', 'INC'); poe('05 MODELOS/26001-ELE.ifc', 'ELE', desloca(42, 0, 0)); poe('05 MODELOS/obsoleto/26001-HID.ifc', 'HID'); writeFileSync(join(destino, '05 MODELOS/26001-CLI.rvt'), 'modelo Revit de exemplo');
+poe('01 ENTREGAS-APROVAÇÕES/EXECUTIVO/CLI/EDM-CLI-EXE-0001-MOD-R01.ifc', 'CLI', desloca(0, 0, 1)); poe('01 ENTREGAS-APROVAÇÕES/EXECUTIVO/HID/EDM-HID-EXE-0001-MOD-R01.ifc', 'HID'); copyFileSync(join(raiz, 'amostras/PRANCHA-TIPO.pdf'), join(destino, '01 ENTREGAS-APROVAÇÕES/EXECUTIVO/HID/EDM-HID-EXE-0002-PBA-TIPO-R01.pdf'));
+// Outros projetos vazios, para a lista de escolha ficar parecida com a real.
+for (let i = 0; i < 48; i++) mkdirSync(join(base, `10${i % 7 + 1}_PROJETOS ${2020 + i % 7}`, `${20 + i % 7}${String(100 + i)} - Cliente ${String.fromCharCode(65 + i % 9)} - Residencial Exemplo ${i + 1} - Cidade ${i % 5 + 1} - SC`), { recursive: true }); mkdirSync(join(base, '901_PROJETOS X', '26900 - Não deve aparecer - X - Y - SC'), { recursive: true });
+console.log('Drive de exemplo em ' + base);
