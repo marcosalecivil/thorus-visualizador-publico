@@ -8,17 +8,20 @@ Visualizador BIM da Thórus Engenharia para uso na obra: planta e 3D juntos, no 
 git clone https://github.com/marcosalecivil/thorus-visualizador-publico.git
 cd thorus-visualizador-publico
 fly auth login
-bash publicar-no-fly.sh
+fly orgs list
+bash publicar-no-fly.sh thorus-visualizador ORGANIZACAO-DA-THORUS
 ```
+
+Troque `ORGANIZACAO-DA-THORUS` pelo nome curto (slug) mostrado por `fly orgs list`. Sem ele, os aplicativos podem nascer na conta pessoal de quem entrou.
 
 **Antes de rodar:**
 - `flyctl` instalado (https://fly.io/docs/flyctl/install/), em macOS, Linux ou WSL. Docker não é preciso.
-- Acesso à organização da Thórus no Fly, com cartão cadastrado e plano **Developer**.
+- Convite para a organização da Thórus no Fly (menu **Team**), com cartão cadastrado e plano **Developer**.
 - Chave JSON de uma conta de serviço do Google, com a Drive API ativa e a conta como **Leitora** dos drives `100_PROJETOS` a `107_PROJETOS 2026`. Pode ficar para depois: basta rodar o script de novo.
 
 **O que o script cria:** o site (`fly.toml`, 1 GB, sempre ligado, com disco de 20 GB), a conversora de modelos (`fly.conversor.toml`, 4 núcleos e 8 GB, só na rede privada, liga quando há trabalho) e a senha interna entre as duas, guardada no cofre do Fly. No fim, ele mostra o link do primeiro acesso, que cria a conta de administrador. Esse link é secreto: entregue só a quem vai administrar.
 
-**Se o nome `thorus-visualizador` já estiver em uso no Fly:** `bash publicar-no-fly.sh outro-nome`
+**Se o nome `thorus-visualizador` já estiver em uso no Fly:** `bash publicar-no-fly.sh outro-nome ORGANIZACAO-DA-THORUS`
 
 **Para atualizar:** `git pull` e o mesmo script. Contas, dados e chave ficam como estão.
 

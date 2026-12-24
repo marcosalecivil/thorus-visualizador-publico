@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Cria e atualiza o Visualizador Thórus no Fly.io. Antes, uma vez: instale o flyctl e entre na conta com "fly auth login".
-# Uso: bash publicar-no-fly.sh [nome-do-site]     Exemplo: bash publicar-no-fly.sh thorus-obra
+# Uso: bash publicar-no-fly.sh [nome-do-site] [organização]     Exemplo: bash publicar-no-fly.sh thorus-obra thorus
+# A organização é o "slug" que aparece em "fly orgs list". Sem ela, o Fly usa ou pergunta a de quem entrou.
 # Pode rodar de novo quando quiser: não apaga dados, contas nem a chave já guardada.
 set -euo pipefail; cd "$(dirname "$0")"
 diz() { printf '\n\033[1m%s\033[0m\n' "$*"; }; erro() { printf '\nParei: %s\n' "$*" >&2; exit 1; }
 FLY="$(command -v fly || command -v flyctl || true)"; [ -n "$FLY" ] || erro "falta o programa do Fly (flyctl). Instale pela página https://fly.io/docs/flyctl/install/ e rode de novo."
 "$FLY" auth whoami >/dev/null 2>&1 || erro "você ainda não entrou na conta do Fly. Rode: fly auth login"
-site="${1:-$(sed -n 's/^app = "\(.*\)"/\1/p' fly.toml)}"; conv="$site-conversor"; [[ "$site" =~ ^[a-z][a-z0-9-]{2,40}$ ]] || erro "use no nome só letras minúsculas, números e hífen."
+site="${1:-$(sed -n 's/^app = "\(.*\)"/\1/p' fly.toml)}"; conv="$site-conversor"; org="${2:-}"; [[ -z "$org" || "$org" =~ ^[a-z0-9-]+$ ]] || erro "organização inválida. Veja o nome certo com: fly orgs list"; [[ "$site" =~ ^[a-z][a-z0-9-]{2,40}$ ]] || erro "use no nome só letras minúsculas, números e hífen."
 regiao="$(sed -n 's/^primary_region = "\(.*\)"/\1/p' fly.toml)"
 # O nome escolhido fica nos dois arquivos, para as próximas atualizações.
 troca() { sed "$1" "$2" > "$2.novo" && mv "$2.novo" "$2"; }
 troca "s|^app = .*|app = \"$site\"|; s|^  CONVERSOR_URL = .*|  CONVERSOR_URL = \"http://$conv.flycast\"|" fly.toml; troca "s|^app = .*|app = \"$conv\"|" fly.conversor.toml
 
 existe() { "$FLY" status -a "$1" >/dev/null 2>&1; }; tem() { "$FLY" secrets list -a "$1" 2>/dev/null | grep -qw "$2"; }
-for a in "$site" "$conv"; do existe "$a" || { diz "Criando $a..."; "$FLY" apps create "$a" || erro "não consegui criar \"$a\". Se o nome já existe em outra conta, escolha outro: bash publicar-no-fly.sh outro-nome"; }; done
+for a in "$site" "$conv"; do existe "$a" || { diz "Criando $a..."; "$FLY" apps create "$a" ${org:+--org "$org"} || erro "não consegui criar \"$a\". Se o nome já existe em outra conta, escolha outro: bash publicar-no-fly.sh outro-nome"; }; done
 
 if ! tem "$site" CONVERSOR_SENHA || ! tem "$conv" CONVERSOR_SENHA; then
   diz "Criando a senha interna entre as duas máquinas..."; s="$(openssl rand -hex 32)"; for a in "$site" "$conv"; do printf '%s' "$s" | "$FLY" secrets set CONVERSOR_SENHA=- -a "$a" --stage >/dev/null; done; unset s

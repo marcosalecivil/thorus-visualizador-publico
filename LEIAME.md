@@ -15,7 +15,7 @@ São duas máquinas, em São Paulo, feitas da mesma imagem:
 5. Tenha à mão a chave do Google (veja "Ler os projetos direto do Google Drive"). Pode ficar para depois.
 6. Fonte da marca (opcional): a Klarheit Grotesk é comercial e não está neste repositório. Copie `KlarheitGrotesk-Regular.otf`, `-Medium.otf` e `-Bold.otf` para `public/marca/` antes de publicar. Sem elas, o site usa a fonte do aparelho.
 
-**Publicar e atualizar:** `bash publicar-no-fly.sh`. Ele cria as duas máquinas, o disco, o endereço privado e a senha entre elas, pede o arquivo da chave do Google, publica tudo e mostra o link do primeiro acesso. Abra o link, crie a conta de administrador e convide as pessoas em **Projetos → Pessoas**. Para atualizar, rode o mesmo comando: contas, dados e chave ficam como estão.
+**Publicar e atualizar:** `bash publicar-no-fly.sh thorus-visualizador ORGANIZACAO`, com o nome curto que aparece em `fly orgs list`. Ele cria as duas máquinas, o disco, o endereço privado e a senha entre elas, pede o arquivo da chave do Google, publica tudo e mostra o link do primeiro acesso. Abra o link, crie a conta de administrador e convide as pessoas em **Projetos → Pessoas**. Para atualizar, rode o mesmo comando: contas, dados e chave ficam como estão.
 
 Os nomes no Fly são únicos no mundo. Se `thorus-visualizador` já estiver em uso, escolha outro: `bash publicar-no-fly.sh thorus-obra`.
 
