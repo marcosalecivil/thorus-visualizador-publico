@@ -6,6 +6,7 @@ const num = (v) => (v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFrac
 // Sem encaixe nas paredes a medida é aproximada: metros inteiros, e só a direção que pesa.
 const porAlto = (dx, dz) => { const m = Math.max(Math.abs(dx), Math.abs(dz)) * 0.15, r = (v) => (Math.abs(v) < m || Math.abs(v) < 1 ? 0 : Math.round(v)); return rumo(r(dx), r(dz)).replaceAll(',00 m', ' m'); };
 const rumo = (dx, dz) => [Math.abs(dx) >= 0.05 && `${num(Math.abs(dx))} para ${dx > 0 ? 'leste' : 'oeste'}`, Math.abs(dz) >= 0.05 && `${num(Math.abs(dz))} para ${dz > 0 ? 'sul' : 'norte'}`].filter(Boolean).join(' e ');
+export const descreve = ([x, y, z, g = 0]) => { const l = [Math.abs(g) >= 0.005 && `girado ${Math.abs(g).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}° no sentido ${g > 0 ? 'horário' : 'anti-horário'}`, ...[[x, 'leste', 'oeste'], [z, 'sul', 'norte'], [y, 'cima', 'baixo']].filter(([v]) => Math.abs(v) >= 0.005).map(([v, a, b]) => `${num(Math.abs(v))} para ${v > 0 ? a : b}`)].filter(Boolean); return [l.slice(0, -1).join(', '), l.at(-1)].filter(Boolean).join(' e '); };
 
 function medir(m) { // passa tudo para a coordenada verdadeira do arquivo
   const n = m.caixas.length / 6, cx = new Float64Array(n), cy = new Float64Array(n), cz = new Float64Array(n), lx = new Float64Array(n), lz = new Float64Array(n), [ox, oy, oz] = m.origem;
@@ -15,10 +16,19 @@ function medir(m) { // passa tudo para a coordenada verdadeira do arquivo
 const dentroDe = (m, q, folga) => { let k = 0; for (let i = 0; i < m.n; i++) if (m.cx[i] > q[0] - folga && m.cx[i] < q[2] + folga && m.cz[i] > q[1] - folga && m.cz[i] < q[3] + folga) k++; return m.n ? k / m.n : 0; };
 
 function alturaFora(m, ref) { if (!ref.length) return 0; const z = ref.map((c) => c.z), a = Math.min(...z) - 8, b = Math.max(...z) + 12, meio = perc(m.cy, 0.5); let k = 0; for (const y of m.cy) if (y >= a && y <= b) k++; return k / m.n > 0.5 ? 0 : meio - (a + b) / 2; }
-function desnivel(m, ref) { // só acusa quando a mesma diferença se repete na maioria dos pavimentos de mesmo nome
+// Diferença de altura pela sequência inteira de pavimentos, sem olhar os nomes: a que faz mais cotas coincidirem.
+function porSequencia(m, ref) {
+  const conta = new Map(); for (const c of m.cotas) for (const k of new Set(ref.map((x) => Math.round((c.z - x.z) * 50)))) conta.set(k, (conta.get(k) ?? 0) + 1);
+  const l = [...conta.keys()].map((k) => ({ k, n: Math.min(m.cotas.length, (conta.get(k - 1) ?? 0) + conta.get(k) + (conta.get(k + 1) ?? 0)) })), topo = l.reduce((s, x) => Math.max(s, x.n), 0);
+  return l.filter((x) => x.n >= topo * 0.9).map(({ k, n }) => ({ n, dy: mediana(m.cotas.flatMap((c) => ref.map((x) => c.z - x.z).filter((d) => Math.abs(d - k / 50) <= 0.03))) }));
+}
+function desnivel(m, ref) { // só acusa quando a mesma diferença se repete na maioria dos pavimentos
   const unico = (l, k, v) => v && l.filter((x) => x[k] === v).length === 1, l = []; for (const c of m.cotas) for (const k of ['nome', 'curto']) if (unico(m.cotas, k, c[k]) && unico(ref, k, c[k])) { l.push(c.z - ref.find((x) => x[k] === c[k]).z); break; }
+  const v = l.length ? mediana(l) : null, certo = l.length > 0 && l.filter((x) => Math.abs(x - v) < 0.03).length / l.length >= 0.6, menor = Math.min(m.cotas.length, ref.length);
+  // Poucos nomes em comum, como quando cada projetista numera os andares do seu jeito: vale a sequência inteira. No empate, o que os nomes dizem; sem isso, a menor diferença.
+  if (l.length < menor / 2 && menor >= 4) { const s = porSequencia(m, ref).sort((a, b) => (certo ? (Math.abs(b.dy - v) < 0.03) - (Math.abs(a.dy - v) < 0.03) : 0) || Math.abs(a.dy) - Math.abs(b.dy))[0]; if (s && s.n >= 4 && s.n / m.cotas.length >= 0.6 && s.n > l.length) return { dy: s.dy, certo: true, n: s.n }; }
   let r = l; if (l.length < 2 && m.cotas.length >= 4 && ref.length >= 4) r = m.cotas.map((c) => ref.reduce((d, x) => (Math.abs(c.z - x.z) < Math.abs(d) ? c.z - x.z : d), 1e9)); if (!r.length) return null;
-  const v = mediana(r); return { dy: v, certo: r.filter((x) => Math.abs(x - v) < 0.03).length / r.length >= 0.6, n: r.length };
+  const w = mediana(r); return { dy: w, certo: r.filter((x) => Math.abs(x - w) < 0.03).length / r.length >= 0.6, n: r.length };
 }
 // Sem arquitetura nem estrutura: compara os modelos dois a dois, e vale a altura em que a maioria concorda.
 function alturas(ms) {
@@ -76,6 +86,14 @@ export function conferir(lista) {
     if (sobe) { if (estado === 'conferir') quanto = ''; estado = 'deslocado'; quanto = [quanto, `${num(Math.abs(sobe))} ${sobe > 0 ? 'acima' : 'abaixo'}`].filter(Boolean).join(' e '); }
     const longe = Math.hypot(d[0], d[2]) >= 1000, texto = estado === 'conferir' ? `${quanto}% do modelo fica fora do prédio. Confira a posição.` : estado === 'ok' ? (certeza ? 'Posição conferida com as paredes da arquitetura.' : (dn?.certo ? 'Dentro do prédio e com as cotas dos pavimentos iguais.' : 'Dentro do prédio. Não achei pavimentos de mesmo nome para comparar as cotas.') + ' Deslocamento pequeno em planta não pôde ser medido.') : `${longe ? 'Usa outra origem: está ' : 'Está '}${quanto} ${ref ? (ref.disciplina === 'arq' ? 'da arquitetura' : 'da estrutura') : 'dos demais modelos'}.`.replace(/(acima|abaixo|leste|oeste|norte|sul) da (arq|est)/, '$1 em relação à $2').replace(/(acima|abaixo|leste|oeste|norte|sul) dos demais/, '$1 em relação aos demais');
     saida.push({ id: m.id, nome: m.nome, estado, texto, d: d.map((v) => +v.toFixed(3)), nivel: dn ? +dn.dy.toFixed(3) : null, dentro: +dentro.toFixed(2), ...(enc ? { forca: +enc.forca.toFixed(1), zero: +enc.forcaZero.toFixed(1), unico: +enc.unico.toFixed(2), melhor: +enc.melhor.toFixed(2), acaso: +enc.acaso.toFixed(2), acordo: enc.acordo, beira: enc.beira, n: enc.n } : {}) });
+  }
+  // Quase todos com a mesma diferença de altura para a referência: quem está fora é ela, e basta um aviso em vez de um por modelo.
+  if (ref) {
+    const o = saida.filter((s) => s.id !== ref.id), v = mediana(o.filter((s) => s.nivel !== null).map((s) => s.nivel)), iguais = o.filter((s) => s.nivel !== null && Math.abs(s.nivel - v) <= 0.05), nome = ref.disciplina === 'arq' ? 'A arquitetura' : 'A estrutura', s0 = saida.find((s) => s.id === ref.id);
+    if (Math.abs(v) > 0.2 && iguais.length >= 3 && iguais.length >= o.length * 0.75) {
+      if (s0.estado === 'referencia') Object.assign(s0, { estado: 'deslocado', texto: `Está ${num(Math.abs(v))} ${v > 0 ? 'abaixo' : 'acima'} dos outros modelos: ${iguais.length} de ${o.length} concordam entre si.`, d: [0, +(-v).toFixed(3), 0] });
+      for (const s of iguais) if (s.estado === 'deslocado' && !s.d[0] && !s.d[2]) Object.assign(s, { estado: 'ok', texto: `Na mesma altura dos demais modelos. ${nome} é que está ${num(Math.abs(v))} ${v > 0 ? 'abaixo' : 'acima'}.`, d: [0, 0, 0] });
+    }
   }
   for (const s of saida) if (s.estado === 'deslocado' && s.texto.startsWith('Referência')) s.texto = 'A arquitetura não está na mesma origem dos outros modelos.';
   return { referencia: ref ? { id: ref.id, nome: ref.nome } : null, modelos: saida };

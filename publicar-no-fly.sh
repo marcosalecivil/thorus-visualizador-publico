@@ -8,7 +8,6 @@ diz() { printf '\n\033[1m%s\033[0m\n' "$*"; }; erro() { printf '\nParei: %s\n' "
 FLY="$(command -v fly || command -v flyctl || true)"; [ -n "$FLY" ] || erro "falta o programa do Fly (flyctl). Instale pela página https://fly.io/docs/flyctl/install/ e rode de novo."
 "$FLY" auth whoami >/dev/null 2>&1 || erro "você ainda não entrou na conta do Fly. Rode: fly auth login"
 site="${1:-$(sed -n 's/^app = "\(.*\)"/\1/p' fly.toml)}"; conv="$site-conversor"; org="${2:-}"; [[ -z "$org" || "$org" =~ ^[a-z0-9-]+$ ]] || erro "organização inválida. Veja o nome certo com: fly orgs list"; [[ "$site" =~ ^[a-z][a-z0-9-]{2,40}$ ]] || erro "use no nome só letras minúsculas, números e hífen."
-regiao="$(sed -n 's/^primary_region = "\(.*\)"/\1/p' fly.toml)"
 # O nome escolhido fica nos dois arquivos, para as próximas atualizações.
 troca() { sed "$1" "$2" > "$2.novo" && mv "$2.novo" "$2"; }
 troca "s|^app = .*|app = \"$site\"|; s|^  CONVERSOR_URL = .*|  CONVERSOR_URL = \"http://$conv.flycast\"|" fly.toml; troca "s|^app = .*|app = \"$conv\"|" fly.conversor.toml
@@ -23,11 +22,13 @@ if ! tem "$site" DRIVE_CHAVE_JSON; then
   diz "Chave do Google"; printf 'Arraste para cá o arquivo .json da chave e tecle Enter (ou só Enter para deixar para depois): '; read -r chave || chave=""; chave="${chave%\"}"; chave="${chave#\"}"; chave="${chave%\'}"; chave="${chave#\'}"; chave="${chave%% }"; chave="${chave//\\ / }"
   if [ -n "$chave" ]; then [ -f "$chave" ] || erro "não achei o arquivo $chave"; grep -q '"service_account"' "$chave" || erro "este arquivo não é uma chave de conta de serviço do Google."; "$FLY" secrets set DRIVE_CHAVE_JSON=- -a "$site" --stage < "$chave" >/dev/null; echo "Chave guardada no cofre do Fly."; else echo "Sem a chave, os projetos não são lidos do Drive. Rode este comando de novo quando tiver o arquivo."; fi
 fi
-"$FLY" volumes list -a "$site" 2>/dev/null | grep -qw dados || { diz "Criando o disco..."; "$FLY" volumes create dados -a "$site" -r "$regiao" -s 20 --snapshot-retention 30 -n 1 --yes; }
-"$FLY" ips list -a "$conv" 2>/dev/null | grep -qi private || { diz "Criando o endereço privado da conversora..."; "$FLY" ips allocate-v6 --private -a "$conv"; }
+# O disco nasce na primeira publicação do site, pelo [[mounts]] do fly.toml. O comando "volumes create" recusa São Paulo.
+# Só os tipos de endereço: a lista normal do Fly termina com um texto de ajuda que também diz "public" e "private".
+ips() { "$FLY" ips list -a "$conv" --json | { grep -oE '"Type": *"[a-z0-9_]+"' || true; }; }
+[[ "$(ips)" == *private_v6* ]] || { diz "Criando o endereço privado da conversora..."; "$FLY" ips allocate-v6 --private -a "$conv" ${org:+--org "$org"}; }
 
 diz "Publicando a conversora..."; "$FLY" deploy -c fly.conversor.toml -a "$conv" --ha=false --no-public-ips --remote-only -y
-if "$FLY" ips list -a "$conv" | grep -qiw public; then erro "a conversora ficou com endereço público. Remova com \"fly ips release\" antes de continuar."; fi
+if ips | grep -qv private_v6; then erro "a conversora ficou com endereço público. Remova com \"fly ips release\" antes de continuar."; fi
 diz "Publicando o site..."; "$FLY" deploy -c fly.toml -a "$site" --ha=false --remote-only -y
 
 no_ar=""; for _ in $(seq 1 30); do curl -fsS --max-time 8 "https://$site.fly.dev/api/saude" >/dev/null 2>&1 && { no_ar=1; break; }; sleep 3; done

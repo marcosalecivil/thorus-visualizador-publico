@@ -1,6 +1,6 @@
 // O que aparece no modelo: disciplinas, sistemas dentro delas, transparência, isolamento, cores e filtros salvos.
 import { CAMADAS, INSTALACOES, FILTROS_PADRAO, camadaDe } from './camadas.js';
-import { grupoDe, PALETA } from './grupos.js';
+import { grupoDe, PALETA } from './grupos.js'; import { LIDERES, codigoDe } from './acompanha.js';
 import { $, h, avisar, abrirPainel, fechar, campo, acoes, bt, seletor, ui } from './ui.js';
 const NOME = Object.fromEntries(CAMADAS.map((c) => [c.id, c.nome])), n0 = (n) => n.toLocaleString('pt-BR'), pecas = (n) => `${n0(n)} ${n === 1 ? 'peça' : 'peças'}`;
 const hsl = (i) => { const a = ((i * 137.5) % 360) / 60, c = 0.62, x = c * (1 - Math.abs((a % 2) - 1)), m = 0.16, q = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][a | 0]; return '#' + q.map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); };
@@ -25,17 +25,30 @@ export function criarFiltros(ctx, { ler, guardar, lerProps }) {
   const doProjeto = () => (ctx.regs?.lista('filtro') ?? []).map((r) => ({ ...r.dados, id: r.id, reg: r }));
   const atual = () => ({ camadas: [...est.camadas], transp: [...est.transp], fora: [...est.fora], cor: est.cor });
 
-  function aplicar() {
-    cena.mudarRegras({ ativas: est.camadas, transp: est.transp, fora: est.fora, so: isolado?.f ?? null }); planta.pedir(); cena.selecionar(null); desenhar(); faixa();
+  // ---- quem manda na planta: a última disciplina ligada (ou a única) ----
+  let ordem = []; const subir = (c) => { if (c === 'arq' || LIDERES.includes(c)) ordem = [...ordem.filter((x) => x !== c), c]; }, descer = (c) => (ordem = ordem.filter((x) => x !== c));
+  const ligada = (c) => tem(c) && (est.camadas.has(c) || est.transp.has(c)), ligadas = () => LIDERES.filter(ligada);
+  // Devolve a disciplina, null (nenhuma instalação ligada) ou '' (várias ligadas e a pessoa ainda não escolheu).
+  function lider() {
+    if (isolado) { const n = new Map(); for (const e of cena.elementos) if (e.pav === cena.pav && LIDERES.includes(e.camada) && isolado.f(e)) n.set(e.camada, (n.get(e.camada) ?? 0) + 1); const m = [...n].sort((a, b) => b[1] - a[1])[0]; if (m) return m[0]; }
+    const at = ligadas(), u = ordem.findLast((c) => c === 'arq' || !tem(c) || at.includes(c)); if (u) return u; const inst = at.filter((c) => c !== 'furos'); return inst.length === 1 ? inst[0] : inst.length ? '' : at[0] ?? null;
   }
-  function usar(f) { est = norma(f); isolado = null; valores = null; colorir().then(aplicar); }
+  // Prancha escolhida à mão: o 3D acompanha. Com uma só disciplina ligada, troca uma pela outra; com várias, só acende a que faltava.
+  function focar(c) { if (c !== 'arq' && tem(c) && !ligada(c)) { const at = ligadas(); if (at.length === 1) { est.camadas.delete(at[0]); est.transp.delete(at[0]); descer(at[0]); } est.camadas.add(c); isolado = null; subir(c); return aplicar(); } subir(c); }
+  // Códigos dos modelos que têm peça à vista neste pavimento (HID, SAN, SPK…). Vazio enquanto o pavimento não carregou.
+  function codigos(c) { const a = new Set(), b = new Set(); for (const e of cena.elementos) if (e.pav === cena.pav && e.camada === c) { const s = cena.situacao(e); if (s) (s === 1 ? a : b).add(e.arq); } return new Set([...(a.size ? a : b)].map((i) => codigoDe(ctx.proj.arqs[i].nome)).filter(Boolean)); }
+
+  function aplicar(novo) {
+    cena.mudarRegras({ ativas: est.camadas, transp: est.transp, fora: est.fora, so: isolado?.f ?? null }); planta.pedir(); cena.selecionar(null); desenhar(); faixa(); ctx.mudouFiltro?.(novo === true);
+  }
+  function usar(f) { est = norma(f); isolado = null; valores = null; const l = LIDERES.filter((c) => est.camadas.has(c) || est.transp.has(c)); ordem = ordem.filter((c) => l.includes(c) && tem(c)); if (l.length === 1) subir(l[0]); if (f.lider && (f.lider === 'arq' || l.includes(f.lider))) subir(f.lider); colorir().then(() => aplicar(true)); }
   // Acende disciplinas que a tela pedida precisa, sem apagar as outras.
-  const acender = (l) => { const f = l.filter((c) => tem(c) && !est.camadas.has(c)); if (!f.length && !isolado) return; for (const c of f) { est.camadas.add(c); est.transp.delete(c); } isolado = null; aplicar(); };
-  const trocar = (c) => { est.transp.delete(c) || (est.camadas.has(c) ? est.camadas.delete(c) : est.camadas.add(c)); isolado = null; aplicar(); };
+  const acender = (l) => { const u = l.findLast((c) => LIDERES.includes(c)); if (u) subir(u); const f = l.filter((c) => tem(c) && !est.camadas.has(c)); if (!f.length && !isolado) return ctx.mudouFiltro?.(true); for (const c of f) { est.camadas.add(c); est.transp.delete(c); } isolado = null; aplicar(true); };
+  const trocar = (c) => { est.transp.delete(c) || (est.camadas.has(c) ? est.camadas.delete(c) : est.camadas.add(c)); est.camadas.has(c) ? subir(c) : descer(c); isolado = null; aplicar(); };
 
   // ---- cores ----
   // Lente: cores emprestadas por um tempo (comparar revisões) sem mexer no filtro de quem está usando.
-  function lente(l) { olhar = l; if (l) { cena.mudarRegras({ cor: l.cor }); planta.cor = l.cor; planta.pedir(); } else colorir(); faixa(); }
+  function lente(l) { olhar = l; planta.lente = !!l; if (l) { cena.mudarRegras({ cor: l.cor }); planta.cor = l.cor; planta.pedir(); } else colorir(); faixa(); }
   async function colorir() {
     if (olhar) return lente(olhar); const m = est.cor; legenda = []; let f = null; if (m.startsWith('prop:')) { const nome = m.slice(5), v = await valoresDe(); if (est.cor !== m) return; const cont = new Map(), por = v.get(nome) ?? new Map(); for (const x of por.values()) cont.set(x, (cont.get(x) ?? 0) + 1); const l = [...cont].sort((a, b) => b[1] - a[1]), cores = new Map(l.map(([k], i) => [k, corN(i)])); f = (e) => cores.get(por.get(e.ch)); legenda = l.slice(0, 60).map(([k, n]) => ({ nome: k || 'Sem valor', cor: cores.get(k), n, f: (e) => por.get(e.ch) === k })); }
     else if (m) {
@@ -59,7 +72,7 @@ export function criarFiltros(ctx, { ler, guardar, lerProps }) {
 
   // ---- barra ----
   function desenhar() {
-    const todos = [...FILTROS_PADRAO, ...doProjeto(), ...meus], ch = chave(est), at = todos.find((f) => !falta(f).length && chave(norma(f)) === ch), F = $('filtros'), x = F.scrollLeft;
+    const prontos = FILTROS_PADRAO.filter((f) => !falta(f).length), todos = [...prontos, ...doProjeto(), ...meus, ...FILTROS_PADRAO.filter((f) => !prontos.includes(f))], ch = chave(est), at = todos.find((f) => !falta(f).length && chave(norma(f)) === ch), F = $('filtros'), x = F.scrollLeft;
     F.replaceChildren(h('button', { className: 'chip novo', onclick: painel }, 'Sistemas e cores'), ...todos.map((f) => { const s = falta(f); return h('button', { className: 'chip' + (s.length ? ' sem' : ''), 'aria-pressed': f === at, title: s.length ? 'Sem modelo de ' + s.map((c) => NOME[c]).join(', ') : f.nome, onclick: () => { usar(f); if (s.length) avisar(`Este projeto ainda não tem modelo de ${s.map((c) => NOME[c].toLowerCase()).join(' e ')}.`); } }, f.nome); }), h('button', { className: 'chip novo', onclick: painelSalvos }, at ? 'Meus filtros' : 'Salvar este filtro'));
     F.scrollLeft = x; const a = F.querySelector('[aria-pressed=true]'); if (a && F.clientWidth && (a.offsetLeft < x + F.offsetLeft || a.offsetLeft + a.offsetWidth > x + F.offsetLeft + F.clientWidth)) F.scrollLeft = a.offsetLeft - F.offsetLeft - 40;
     $('camadas').replaceChildren(...CAMADAS.map((c) => {
@@ -73,7 +86,7 @@ export function criarFiltros(ctx, { ler, guardar, lerProps }) {
   // ---- painel de disciplinas e sistemas ----
   function painel() {
     const manter = $('painel').dataset.qual === 'disciplinas' && !$('painel').hidden ? $('painel').scrollTop : 0, pav = ondeVer(), locais = ctx.proj.arqs.some((a) => !a.leve), props = est.cor.startsWith('prop:');
-    const op = (c, v, t) => h('button', { 'aria-pressed': (est.transp.has(c) ? 't' : est.camadas.has(c) ? 'v' : 'o') === v, onclick: () => { isolado = null; est.transp.delete(c); est.camadas.delete(c); if (v === 't') est.transp.add(c); if (v === 'v') est.camadas.add(c); aplicar(); painel(); } }, t);
+    const op = (c, v, t) => h('button', { 'aria-pressed': (est.transp.has(c) ? 't' : est.camadas.has(c) ? 'v' : 'o') === v, onclick: () => { isolado = null; est.transp.delete(c); est.camadas.delete(c); if (v === 't') est.transp.add(c); if (v === 'v') est.camadas.add(c); v === 'v' ? subir(c) : descer(c); aplicar(); painel(); } }, t);
     const cor = seletor([['', 'Cores do projeto'], ['disciplina', 'Disciplina'], ['sistema', 'Sistema'], ['arquivo', 'Arquivo'], ...(props ? [[est.cor, est.cor.slice(5)]] : []), ...(locais ? [] : [['?', props ? 'Outra propriedade…' : 'Propriedade do modelo…']])], est.cor); cor.onchange = () => (cor.value === '?' ? escolherProp() : mudarCor(cor.value).then(painel));
     const bloco = (c) => {
       const gs = [...disp.get(c.id)].map(([g, m]) => [g, quantos(m, pav), quantos(m, null)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), nT = total(c.id, pav), pt = h('i', { className: 'cor' }); pt.style.background = c.cor;
@@ -98,5 +111,5 @@ export function criarFiltros(ctx, { ler, guardar, lerProps }) {
     const salvar = async () => { const n = nome.value.trim(); if (!n) return nome.focus(); if (!est.camadas.size && !est.transp.size) return avisar('Ligue ao menos uma disciplina.'); const d = { nome: n, ...atual() }; if (comp.checked) await ctx.regs.salvar('filtro', d); else { meus = [...meus.filter((f) => f.nome !== n), { id: 'u' + Date.now(), ...d }]; guardar('filtros', meus); } desenhar(); painelSalvos(); avisar(`Filtro "${n}" salvo`); };
     abrirPainel('Meus filtros', campo('Nome do filtro', nome), h('p', { className: 'nota' }, 'O que está ligado agora: ' + resumo(atual())), ctx.proj.remoto && h('label', { className: 'check' }, comp, 'Mostrar para todos do projeto'), acoes(bt('Salvar filtro', salvar, 'cheio')), ...lista.map((f) => h('div', { className: 'item' }, h('button', { onclick: () => usar(f) }, f.nome, h('small', {}, (f.reg ? 'Do projeto · ' : '') + resumo(f))), (!f.reg || ctx.regs.podeAlterar(f.reg)) && h('button', { className: 'x', onclick: async () => { if (f.reg) await ctx.regs.excluir(f.reg.id); else { meus = meus.filter((q) => q !== f); guardar('filtros', meus); } desenhar(); painelSalvos(); } }, 'Excluir'))));
   }
-  return { lente, acender, catalogar, aplicar, usar, atual, desenhar, painel, painelSalvos, isolar, faixa, mudouPav, valoresDe, zerar: () => { isolado = null; valores = null; est.cor = ''; est.fora = new Set(); legenda = []; cena.cor = planta.cor = null; }, tem, NOME, get isolado() { return isolado; }, get disp() { return disp; } };
+  return { lider, focar, ligadas, codigos, filtrou: () => !!isolado || est.fora.size > 0, fixar: subir, lente, acender, catalogar, aplicar, usar, atual, desenhar, painel, painelSalvos, isolar, faixa, mudouPav, valoresDe, zerar: () => { ordem = []; isolado = null; valores = null; est.cor = ''; est.fora = new Set(); legenda = []; cena.cor = planta.cor = null; }, tem, NOME, get isolado() { return isolado; }, get disp() { return disp; } };
 }

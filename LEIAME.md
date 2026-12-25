@@ -93,7 +93,8 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 `THORUS_EMAIL=… THORUS_SENHA=… node scripts/carregar-pasta.mjs <pasta> "<nome do projeto>" [endereço do servidor]` envia todos os IFCs e PDFs da pasta, reconhece a disciplina pelo código do arquivo e pula o que já foi enviado. Depois do envio, o servidor prepara sozinho a versão leve de cada modelo.
 
 ## Funções na obra
-- **Tela dividida:** planta e 3D juntos; toque na planta para entrar no local. A planta mostra as disciplinas ligadas por cima da prancha.
+- **Tela dividida:** planta e 3D juntos; toque na planta para entrar no local. A planta mostra uma prancha limpa por vez, sempre do pavimento aberto.
+- **A prancha acompanha os filtros:** a última disciplina ligada manda na planta. "Estrutura + elétrica" abre a prancha da elétrica; ao trocar para "Estrutura + hidráulica", entra a da hidráulica no mesmo pavimento e no mesmo zoom. Com várias ligadas, as abas acima da planta escolhem qual ver. Escolher uma prancha à mão liga a disciplina dela no 3D. Sem prancha daquela disciplina no pavimento, a planta avisa e mostra o desenho tirado do modelo. A regra está em `src/acompanha.js`.
 - **Disciplinas:** as 8 sempre visíveis; a que não tem arquivo carregado aparece como "sem modelo".
 - **Sistemas e cores:** ligar, deixar transparente, isolar e colorir por disciplina, sistema, arquivo ou propriedade. O resultado pode virar filtro salvo.
 - **Faixa de vista:** régua ao lado do 3D com dois pegadores. Mostra só o que está entre as duas alturas, no 3D e na planta. Prontas: andar todo, piso, paredes e teto; ▲ e ▼ trocam de andar com a mesma faixa.
@@ -109,7 +110,7 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 - **O que mudou nas revisões (Menu):** compara a revisão aberta com a anterior e pinta o que é novo, alterado ou retirado, na planta e no 3D.
 - **Andar pela planta:** arraste o ponto roxo para andar e o anel para girar.
 - **Girar com o aparelho e ver pela câmera (Ferramentas, em telefone ou tablet):** pede permissão do aparelho e só funciona em endereço https.
-- **Etiqueta QR deste local (Menu):** entre no local, abra o Menu e imprima. Quem lê o código e tem acesso ao projeto abre no mesmo ponto.
+- **QR code para a parede da obra (Menu):** escolha o ambiente na planta, confira o nome e imprima a folha para colar na parede. Quem aponta a câmera do celular para o código e tem acesso ao projeto abre direto naquele ambiente, em 3D.
 - **Peças soltas:** peças muito longe do prédio são listadas em "Arquivos do projeto" (só para a equipe).
 
 ## No celular

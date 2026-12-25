@@ -1,5 +1,5 @@
 // Contas da coordenação conferidas em peças simples, com resposta conhecida.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { nomePilar, pilaresDe, endereco, eixoDe, passagens, quadroFuros, comparar } from '../src/coordenar.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { ajustar, desmontar, montar } from '../src/leve.js'; import { nomePilar, pilaresDe, endereco, eixoDe, passagens, quadroFuros, comparar } from '../src/coordenar.js';
 let n = 0; const malha = (pontos, faces) => ({ pos: Float32Array.from(pontos.flat()), idx: Uint32Array.from(faces.flat()), i0: 0, ni: faces.length * 3 });
 const F = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [1, 2, 6], [1, 6, 5], [3, 0, 4], [3, 4, 7]];
 const caixa = (tipo, nome, camada, [x0, y0, z0], [x1, y1, z1]) => ({ el: { id: ++n, ch: 'a:' + n, tipo, nome, camada, pav: 0, min: [x0, y0, z0], max: [x1, y1, z1] }, ...malha([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], F) });
@@ -25,4 +25,12 @@ test('quadro de furos: peça, medida, altura na viga e pilar', () => {
 test('revisões: nova, alterada, retirada, só o nome e igual', () => {
   const v = (nome, x, l, y = 2.3) => caixa('IfcBeam', nome, 'estrutura', [x, y, 0], [x + 0.2, 2.8, l]).el, r = comparar([v('V1', 0, 5), v('V2', 4, 5), v('V3', 8, 5), v('V4', 12, 5)], [v('V1', 0, 5), v('V2', 4, 5, 2.2), v('V9', 12, 5), v('V8', 30, 2)]);
   assert.equal(r.iguais, 2); assert.deepEqual(r.novos.map((e) => e.nome), ['V8']); assert.deepEqual(r.sairam.map((e) => e.nome), ['V3']); assert.deepEqual(r.mudaram.map((m) => [m.depois.nome, ...m.texto]), [['V2', 'altura 50 → 60 cm']]); assert.deepEqual(r.renomeadas.map((m) => m.texto[0]), ['Era V4']);
+});
+test('correção de posição: move origem, andares e altura da caixa, e lembra a origem do arquivo', () => {
+  const ix = { origem: [700, 0, -20], pavs: [{ nome: 'T', z: 0 }], caixa: [0, 0, 0, 5, 9, 5], soltas: [[7, 'x', 0, [1, 2, 3]]], blocos: [] }, r = ajustar(ix, [3.5, 1, -0.5]);
+  assert.deepEqual([r.base, r.origem, r.pavs[0].z, r.caixa, r.soltas[0][3]], [[700, 0, -20], [703.5, 1, -20.5], 1, [0, 1, 0, 5, 10, 5], [4.5, 3, 2.5]]); assert.deepEqual(ajustar(ix).origem, ix.origem); assert.equal(ix.pavs[0].z, 0);
+});
+test('correção com giro: gira em volta do zero do arquivo, no sentido horário visto de cima, e depois desloca', () => {
+  const ix = { origem: [10, 5, 0], pavs: [{ nome: 'T', z: 0 }], caixa: [0, 0, 0, 4, 9, 2], ambientes: [['Sala', 0, 1, 0]], blocos: [] }, r = ajustar(ix, [1, 0, 2, 90]), perto = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} ≠ ${b}`));
+  perto(r.origem, [1, 5, 12]); perto(r.caixa, [-2, 0, 0, 0, 9, 4]); perto(r.ambientes[0].slice(2), [0, 1]); assert.equal(r.giro, 90); // leste vira sul
 });

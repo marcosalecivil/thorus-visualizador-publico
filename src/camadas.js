@@ -14,11 +14,15 @@ export const INSTALACOES = ['hidraulica', 'eletrica', 'incendio', 'clima'];
 // Filtros que já vêm prontos; a pessoa pode criar outros.
 export const FILTROS_PADRAO = [
   { id: 'tudo', nome: 'Tudo', camadas: CAMADAS.map((c) => c.id) },
+  { id: 'est-hid', nome: 'Estrutura + hidráulica', camadas: ['estrutura', 'hidraulica'] },
+  { id: 'est-ele', nome: 'Estrutura + elétrica', camadas: ['estrutura', 'eletrica'] },
+  { id: 'est-inc', nome: 'Estrutura + incêndio', camadas: ['estrutura', 'incendio'] },
+  { id: 'est-cli', nome: 'Estrutura + clima', camadas: ['estrutura', 'clima'] },
+  { id: 'est-furos', nome: 'Estrutura + furos', camadas: ['estrutura', 'furos'] },
+  { id: 'est-alv', nome: 'Estrutura + alvenaria', camadas: ['estrutura', 'alvenaria'] },
   { id: 'est-inst', nome: 'Estrutura + instalações', camadas: ['estrutura', ...INSTALACOES] },
   { id: 'alv-inst', nome: 'Alvenaria + instalações', camadas: ['alvenaria', ...INSTALACOES] },
-  { id: 'est-alv', nome: 'Estrutura + alvenaria', camadas: ['estrutura', 'alvenaria'] },
   { id: 'inst', nome: 'Só instalações', camadas: [...INSTALACOES] },
-  { id: 'est-furos', nome: 'Estrutura + furos', camadas: ['estrutura', 'furos'] },
 ];
 
 const PISTAS = [

@@ -6,14 +6,23 @@ export function montar(cab, partes) {
   const b = new Uint8Array(total); new DataView(b.buffer).setUint32(0, c.length, true); b.set(c, 4); let o = 4 + par4(c.length);
   for (const p of partes) { b.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), o); o += par4(p.byteLength); } return b;
 }
+// Correção de posição anotada pela equipe: [leste, cima, sul, giro], em metros e graus no sentido horário visto de cima. O giro é em volta do ponto zero do arquivo, e depois vem o deslocamento.
+// Vale só aqui: o arquivo do modelo continua como veio. "base" é a origem que está no arquivo.
+export const girar = (g = 0) => { const c = Math.cos((g * Math.PI) / 180), s = Math.sin((g * Math.PI) / 180); return (x, z) => [x * c - z * s, x * s + z * c]; };
+export function ajustar(ix, aj) {
+  if (!aj) return { ...ix, base: ix.origem }; const [dx, dy, dz, giro = 0] = aj, R = girar(giro), [ox, oz] = R(ix.origem[0], ix.origem[2]), P = ([x, y, z]) => { const [a, b] = R(x, z); return [a, y, b]; };
+  const caixa = ix.caixa && (() => { const [a, b, c, d, e, f] = ix.caixa, q = [[a, c], [a, f], [d, c], [d, f]].map(([x, z]) => R(x, z)), xs = q.map((p) => p[0]), zs = q.map((p) => p[1]); return a > d ? ix.caixa : [Math.min(...xs), b + dy, Math.min(...zs), Math.max(...xs), e + dy, Math.max(...zs)]; })();
+  return { ...ix, giro, base: ix.origem, origem: [ox + dx, ix.origem[1] + dy, oz + dz], pavs: ix.pavs.map((p) => ({ ...p, z: p.z + dy })), ...(caixa ? { caixa } : {}), ...(ix.ambientes ? { ambientes: ix.ambientes.map(([n, p, x, z]) => [n, p, ...R(x, z)]) } : {}), ...(ix.soltas ? { soltas: ix.soltas.map(([id, nome, pav, p]) => [id, nome, pav, P(p).map((v, a) => v + [dx, dy, dz][a])]) } : {}) };
+}
 const TIPOS = { Float32Array, Uint16Array, Uint32Array, Uint8Array };
-export function desmontar(buf, desloca = [0, 0, 0]) {
+export function desmontar(buf, desloca = [0, 0, 0], giro = 0) {
   const n = new DataView(buf).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + par4(n);
   const [cx, q, ci, il] = cab.partes.map(([t, k]) => { const a = new TIPOS[t](buf, o, k); o += par4(a.byteLength); return a; });
-  const nv = q.length / 3, pos = new Float32Array(nv * 3), cor = new Uint8Array(nv * 4), idx = new Uint32Array(il.length), elementos = []; let v0 = 0, i0 = 0;
+  const nv = q.length / 3, pos = new Float32Array(nv * 3), cor = new Uint8Array(nv * 4), idx = new Uint32Array(il.length), elementos = [], R = giro ? girar(giro) : null; let v0 = 0, i0 = 0;
   cab.els.forEach(([id, tipo, nome, longo, kv, ki, sis], e) => {
     const min = [0, 1, 2].map((a) => cx[e * 6 + a] + desloca[a]), max = [0, 1, 2].map((a) => cx[e * 6 + 3 + a] + desloca[a]), k = [0, 1, 2].map((a) => (max[a] - min[a]) / 65535);
     for (let v = v0; v < v0 + kv; v++) { for (let a = 0; a < 3; a++) pos[v * 3 + a] = min[a] + q[v * 3 + a] * k[a]; const p = cab.cores[ci[v]]; cor[v * 4] = p[0]; cor[v * 4 + 1] = p[1]; cor[v * 4 + 2] = p[2]; cor[v * 4 + 3] = p[3]; }
+    if (R) { min[0] = min[2] = Infinity; max[0] = max[2] = -Infinity; for (let v = v0 * 3; v < (v0 + kv) * 3; v += 3) { const [x, z] = R(pos[v] - desloca[0], pos[v + 2] - desloca[2]); pos[v] = x + desloca[0]; pos[v + 2] = z + desloca[2]; for (const a of [0, 2]) { if (pos[v + a] < min[a]) min[a] = pos[v + a]; if (pos[v + a] > max[a]) max[a] = pos[v + a]; } } }
     for (let i = i0; i < i0 + ki; i++) idx[i] = il[i] + v0;
     elementos.push({ id, tipo: cab.textos[tipo], nome: cab.textos[nome], longo: cab.textos[longo], sis: cab.textos[sis] ?? '', pav: cab.pav, v0, nv: kv, i0, ni: ki, min, max }); v0 += kv; i0 += ki;
   });

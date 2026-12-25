@@ -149,6 +149,12 @@ button.projeto{text-align:left;min-height:40px;color:#fff}
 
 /* Toque: campos com 16px (o iPhone dá zoom sozinho abaixo disso) e nada de selecionar texto ao arrastar */
 .planta{--topo:64px;--topo-folha:112px}
+/* Disciplina que aparece na planta: só quando há mais de uma ligada no 3D */
+.abas{position:absolute;left:12px;top:100px;z-index:1;display:flex;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;background:#fff;border-radius:var(--raio);box-shadow:0 0 0 1px var(--linha)}.abas::-webkit-scrollbar{display:none}
+.abas button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;font-weight:500;font-size:14px;color:var(--suave)}.abas i{width:9px;height:9px;border-radius:50%;background:var(--c)}.abas button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,#fff);color:var(--tinta);box-shadow:inset 0 -3px 0 var(--c)}
+.planta:has(>#fonte:not([hidden])){--topo:108px}.planta:has(>#abas:not([hidden])){--topo:150px;--topo-folha:154px}.planta:has(>#fonte[hidden]) .abas{top:52px}.planta:has(>#fonte[hidden]):has(>#abas:not([hidden])){--topo:104px}
+.fonte.mudou{animation:mudou .9s ease-out}@keyframes mudou{0%{box-shadow:0 0 0 3px var(--vivo)}100%{box-shadow:0 0 0 3px #7B3FB000}}@media (prefers-reduced-motion:reduce){.fonte.mudou{animation:none}}
+.passo{padding-left:22px;display:grid;gap:6px}
 .topo,.palco,.barra{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.painel{-webkit-user-select:text;user-select:text}
 .painel select,.folha select{-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%233C1B56' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center!important;padding-right:36px!important}
 @media (pointer:coarse),(max-width:1100px){input,select,textarea{font-size:16px!important}}
@@ -169,8 +175,9 @@ button.projeto{text-align:left;min-height:40px;color:#fff}
   .palco>.planta{grid-area:1/1}.palco>.vista{grid-area:3/1}.elevador{grid-area:1/2/4/3}
   .divisor{grid-area:2/1;flex-direction:row;justify-content:center;gap:4px;padding:0 8px;border:0;touch-action:none;position:relative;cursor:row-resize}.divisor button{width:auto;height:36px;padding:0 13px}.divisor .q{display:none}.divisor span{display:block}
   .divisor .pega{display:block;position:absolute;top:3px;left:50%;width:34px;height:3px;border-radius:9px;background:#ffffff55;transform:translateX(-50%)}
-  .planta{--topo:70px;--topo-folha:70px}.planta .etiqueta{left:8px;top:8px;max-width:calc(100% - 118px);font-size:15px}.ctl{right:8px;top:8px}
+  .planta,.planta:has(>#fonte:not([hidden])){--topo:70px;--topo-folha:70px}.planta .etiqueta{left:8px;top:8px;max-width:calc(100% - 118px);font-size:15px}.ctl{right:8px;top:8px}
   .planta:has(>#fonte:not([hidden])) .etiqueta{z-index:1;top:11px;left:9px;font-size:12px;line-height:1.1;padding:3px 0 0 11px;background:none;font-weight:500;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .abas{top:66px;left:8px}.planta:has(>#abas:not([hidden])){--topo:118px;--topo-folha:118px}
   .fonte{top:8px;left:8px;max-width:calc(100% - 118px);min-height:50px;padding-top:18px;padding-bottom:4px;background-position:right 12px center}
   .dica{font-size:14px;padding:7px 14px}.estado-vista{left:8px;max-width:calc(100% - 16px)}body[data-modo=ambiente] .estado-vista{left:8px;max-width:calc(100% - 180px)}body:is([data-ferr=faixa],[data-ferr=corte],[data-ferr=isolar]) .estado-vista{display:none}
   /* com um painel aberto, o quadro que interessa continua à vista acima dele */

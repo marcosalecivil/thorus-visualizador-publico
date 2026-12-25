@@ -20,7 +20,7 @@ const caminho = (cs) => { const p = new Path2D(); for (const c of cs) { c.forEac
 export function segurou(f, rearmar) { const t = performance.now(); return setTimeout(() => (performance.now() - t > 560 ? rearmar(setTimeout(f, 160)) : f()), 480); }
 export class Planta {
   constructor(canvas) {
-    this.c = canvas; this.g = canvas.getContext('2d'); this.v = { x: 0, z: 0, k: 20 }; this.cache = new Map(); this.espacos = []; this.arquivos = []; this.ativas = new Set(); this.pinos = []; this.pav = 0; this.aoTocar = () => {}; this.folha = null; this.folha2 = null; this.capturar = null; this.k0 = 20; this.modelo = true; this.regra = () => 1; this.versao = () => 0; this.cor = null; this.med = null; this.sel = null; this.marcadas = null; this.extras = null; this.antesDeTocar = null; this.mira = null; this.aoArrastar = this.aoGirar = null; this.linhaReta = null; this.vizinhos = () => []; this.quadro = null; this.riscar = null; this.aoQuadro = null;
+    this.c = canvas; this.g = canvas.getContext('2d'); this.v = { x: 0, z: 0, k: 20 }; this.cache = new Map(); this.espacos = []; this.arquivos = []; this.ativas = new Set(); this.pinos = []; this.pav = 0; this.aoTocar = () => {}; this.folha = null; this.folha2 = null; this.capturar = null; this.k0 = 20; this.modelo = false; this.destaque = this.sobre = null; this.todas = this.lente = false; this.regra = () => 1; this.versao = () => 0; this.cor = null; this.med = null; this.sel = null; this.marcadas = null; this.extras = null; this.antesDeTocar = null; this.mira = null; this.aoArrastar = this.aoGirar = null; this.linhaReta = null; this.vizinhos = () => []; this.quadro = null; this.riscar = null; this.aoQuadro = null;
     this.gestos(); new ResizeObserver(() => { const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight; if (!w || !h) return; const muda = !this.w || Math.abs(w / this.w - 1) > 0.15 || Math.abs(h / this.h - 1) > 0.15, mini = w < 200, era = this.w < 200; if (this.w && mini && !era) this.grande = { v: { ...this.v }, pav: this.pav, presa: this.presa, q0: this.quadro0, k0: this.k0, mexida: this.deslocada }; const mexida = !mini && !era && this.w && this.deslocada; this.w = w; this.h = h; const d = Math.min(devicePixelRatio, w < 700 ? 3 : 2); canvas.width = w * d; canvas.height = h * d; const g = !mini && era ? this.grande : null; if (g) this.grande = null; // voltou do quadrinho: a planta reaparece com o mesmo zoom de antes
       if (g?.mexida && g.pav === this.pav) { this.v = g.v; this.presa = g.presa; this.quadro0 = g.q0; this.k0 = g.k0; this.detalhar(); } else if (this.presa) this.focar(...this.presa); else if (muda) { const v = { ...this.v }; this.enquadrar(); if (mexida) this.v = this.novo?.pav === this.pav ? { k: v.k, x: this.novo.x, z: this.novo.z } : v; } this.desenhar(); }).observe(canvas.parentElement);
   }
@@ -51,7 +51,7 @@ export class Planta {
   juntar() {
     const v = this.pav + '|' + this.versao(), D = this.dados(); if (this.junto?.v === v && this.junto.D === D) return this.junto; const m = new Map();
     for (const q of [D.l, ...this.vizinhos().map((p) => this.dados(p).l.filter((x) => x.tipo === 'proj'))].flat()) { const st = this.regra(q.el); if (!st) continue; const cor = this.cor?.(q.el) ?? '', k = [q.camada, q.tipo, st, cor].join('|'); let g = m.get(k); if (!g) m.set(k, g = { camada: q.camada, tipo: q.tipo, st, cor, p: new Path2D() }); g.p.addPath(q.p); }
-    return (this.junto = { v, D, l: [...m.values()].sort((a, b) => ORDEM.indexOf(a.camada) - ORDEM.indexOf(b.camada)) });
+    return (this.junto = { v, D, l: [...m.values()].sort((a, b) => (b.tipo === 'acima') - (a.tipo === 'acima') || ORDEM.indexOf(a.camada) - ORDEM.indexOf(b.camada)) });
   }
   escolher(el) { this.sel = null; if (el) for (const a of this.arquivos) { const e = a.els.find((x) => x.el === el); if (e) { this.sel = { pav: e.pav, p: this.projetar(a, e), x: (e.min[0] + e.max[0]) / 2, z: (e.min[2] + e.max[2]) / 2 }; break; } } this.pedir(); }
   marcar(els) { this.marcadas = els?.length ? els.flatMap((el) => { for (const a of this.arquivos) { const e = a.els.find((x) => x.el === el); if (e) return [this.projetar(a, e)]; } return []; }) : null; this.pedir(); }
@@ -61,7 +61,9 @@ export class Planta {
     for (const v of dono.keys()) { const [x, , z] = v.split(',').map((n) => n / 1000), r = acha(v), b = g.get(r) ?? g.set(r, [1e9, 1e9, -1e9, -1e9]).get(r); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } return [...g.values()];
   }
   cantoPerto(x, z) { let m = 16 / this.v.k, r = [x, z]; for (const c of this.dados().cantos) { const d = Math.hypot(c[0] - x, c[1] - z); if (d < m) { m = d; r = c; } } return r; }
-  usarFolha(f) { this.folha = f; if (f) f.det = null; else this.folha2 = null; this.enquadrar(); }
+  usarFolha(f, manter) { this.folha = f; if (f) f.det = null; else this.folha2 = null; if (!manter) return this.enquadrar(); this.detalhar(); this.pedir(); } // manter: troca o desenho sem tirar a pessoa de onde ela está olhando
+  // A planta mostra uma disciplina por vez. Todas juntas só quando a pessoa pede ou quando está comparando revisões.
+  aparece(c) { return this.todas || this.lente || !this.destaque || c === this.destaque || !(INSTALACOES.includes(c) || c === 'furos'); }
   sobrepor(f, cores = true) { this.folha2 = f; this.cores = cores; if (f) f.det = null; this.detalhar(); this.pedir(); }
   limites() { if (!this.folha) return this.dados().cx; if (this.area && !this.capturar && !this.conferir) return this.foco ?? this.area; const c = this.folha.cantos(), xs = c.map((p) => p[0]), zs = c.map((p) => p[1]); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; }
   detalhar() { clearTimeout(this.tDet); if (this.folha && this.w > 200) this.tDet = setTimeout(async () => { for (const f of [this.folha, this.folha2]) if (f) try { await f.detalhar([[0, 0], [this.w, 0], [this.w, this.h], [0, this.h]].map((p) => this.mundo(...p)), this.v.k * Math.min(devicePixelRatio, this.w < 700 ? 3 : 2)); if (f === this.folha || f === this.folha2) this.pedir(); } catch { /* o usuário mexeu de novo antes de terminar */ } }, 260); }
@@ -90,7 +92,7 @@ export class Planta {
     g.setTransform(d * k, 0, 0, d * k, d * (this.w / 2 - x * k), d * (this.h / 2 - z * k)); g.lineJoin = 'round';
     if (F2) { const a = this.tingida(F, this.cores ? '#1D5FD6' : '', 0), b = this.tingida(F2, this.cores ? '#E0261F' : '', 1), t = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(a, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(b, 0, 0); g.globalCompositeOperation = 'source-over'; g.setTransform(t); } else if (F) this.folhaEm(g, F); else { g.fillStyle = '#EFE8F4'; g.fill(D.piso); }
     const aqui = this.voce && this.espacoEm(this.voce.x, this.voce.z); if (aqui) { g.fillStyle = F ? '#7B3FB033' : '#D9C2EE'; g.fill(aqui.path); }
-    if (!this.capturar && !F2 && (!F || (this.modelo && !this.conferir))) this.pintarModelo(g, k, !!F);
+    if (!this.capturar && !F2 && !this.conferir) this.pintarModelo(g, k, !!F);
     for (const p of this.marcadas ?? []) { g.fillStyle = '#A34BFFcc'; g.strokeStyle = '#7B3FB0'; g.lineWidth = 3 / k; g.fill(p); g.stroke(p); }
     if (this.sel?.pav === this.pav) { g.fillStyle = '#A34BFFcc'; g.strokeStyle = '#7B3FB0'; g.lineWidth = 3 / k; g.fill(this.sel.p); g.stroke(this.sel.p); }
     if (this.caixaCorte) { const [a, b] = this.caixaCorte, q = this.quadro; if (q) { const [e, t] = this.mundo(0, 0), [u, v] = this.mundo(this.w, this.h); g.fillStyle = '#1D053326'; g.beginPath(); g.rect(e, t, u - e, v - t); g.rect(q[0], q[1], q[2] - q[0], q[3] - q[1]); g.fill('evenodd'); } g.setLineDash(q ? [] : [6 / k, 5 / k]); g.lineWidth = (q ? 2.5 : 2) / k; g.strokeStyle = '#D5322D'; g.strokeRect(a[0], a[2], b[0] - a[0], b[2] - a[2]); g.setLineDash([]); if (q) { const xs = [q[0], (q[0] + q[2]) / 2, q[2]], zs = [q[1], (q[1] + q[3]) / 2, q[3]]; g.fillStyle = '#fff'; for (const i of [0, 1, 2]) for (const j of [0, 1, 2]) if (i !== 1 || j !== 1) { g.beginPath(); g.arc(xs[i], zs[j], (i === 1 || j === 1 ? 6 : 9) / k, 0, 7); g.fill(); g.stroke(); } } }
@@ -108,10 +110,11 @@ export class Planta {
       if (this.w > 200) { const [u, v] = [a + Math.cos(q) * R, b + Math.sin(q) * R]; g.beginPath(); g.arc(u, v, 9, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#7B3FB0'; g.stroke(); g.beginPath(); g.arc(u, v, 4, q + 0.6, q + 5.2); g.lineWidth = 1.8; g.stroke(); } }
   }
   pintarModelo(g, k, sobre) {
+    const tudo = !sobre || this.modelo || this.lente || !!this.cor; if (!tudo && !this.sobre) return; // com a prancha aberta, o modelo só entra por cima se ela for a base de outra disciplina ou se a pessoa pedir
     for (const q of this.juntar().l) {
-      const inst = q.tipo === 'proj', leve = q.st === 2 ? 0.3 : 1; g.lineWidth = 1 / k;
+      if (!this.aparece(q.camada) || (!tudo && q.camada !== this.sobre)) continue; const inst = q.tipo === 'proj', leve = q.st === 2 ? 0.3 : 1; g.lineWidth = 1 / k;
       if (q.tipo === 'baixo') { if (sobre) continue; g.globalAlpha = leve; g.fillStyle = q.cor || '#ffffff'; g.fill(q.p); g.strokeStyle = '#A596B3'; g.stroke(q.p); }
-      else if (q.tipo === 'acima') { g.globalAlpha = leve; g.strokeStyle = q.cor || (sobre ? '#7B3FB0' : '#8B7D99'); g.setLineDash([5 / k, 4 / k]); g.stroke(q.p); g.setLineDash([]); }
+      else if (q.tipo === 'acima') { g.globalAlpha = leve; if (sobre) { g.strokeStyle = q.cor || '#7B3FB0'; g.setLineDash([5 / k, 4 / k]); g.stroke(q.p); g.setLineDash([]); } else { g.strokeStyle = '#C3B4D1'; g.lineWidth = 2 / k; g.stroke(q.p); g.fillStyle = q.cor || '#E4DAEE'; g.fill(q.p); } } // viga: contorno fino e miolo claro, sem as linhas internas da malha
       else if (inst) { g.globalAlpha = leve * (sobre ? 0.8 : 1); g.fillStyle = g.strokeStyle = q.cor || COR[q.camada]; g.lineWidth = 1.4 / k; g.fill(q.p); g.stroke(q.p); }
       else { g.globalAlpha = leve * (sobre ? 0.5 : 1); g.fillStyle = q.cor || (sobre && q.camada === 'estrutura' ? '#5B2A8C' : CORTADO[q.camada]); g.fill(q.p, 'evenodd'); }
       g.globalAlpha = 1;
@@ -133,7 +136,7 @@ export class Planta {
   // Peças sob o dedo na planta, da mais específica (tubo) para a mais ampla (laje).
   pecasEm(x, z) {
     const g = this.g, m = 10 / this.v.k, r = []; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineWidth = m * 2;
-    for (const q of this.dados().l) { const e = q.el; if (x < e.min[0] - m || x > e.max[0] + m || z < e.min[2] - m || z > e.max[2] + m || !this.regra(e)) continue; if (g.isPointInPath(q.p, x, z) || g.isPointInStroke(q.p, x, z)) r.push([(INSTALACOES.includes(e.camada) || e.camada === 'furos' ? 0 : 100) + (e.max[0] - e.min[0]) * (e.max[2] - e.min[2]), e]); }
+    for (const q of this.dados().l) { const e = q.el; if (x < e.min[0] - m || x > e.max[0] + m || z < e.min[2] - m || z > e.max[2] + m || !this.regra(e) || !this.aparece(e.camada)) continue; if (g.isPointInPath(q.p, x, z) || g.isPointInStroke(q.p, x, z)) r.push([(INSTALACOES.includes(e.camada) || e.camada === 'furos' ? 0 : 100) + (e.max[0] - e.min[0]) * (e.max[2] - e.min[2]), e]); }
     g.restore(); return r.sort((a, b) => a[0] - b[0]).map(([, e]) => e).filter((e, i, l) => l.indexOf(e) === i);
   }
   pinoEm(px, py) { return this.pinos.filter((p) => p.pav === this.pav).map((p) => [Math.hypot((p.x - this.v.x) * this.v.k + this.w / 2 - px, (p.z - this.v.z) * this.v.k + this.h / 2 - py), p]).sort((a, b) => a[0] - b[0]).find(([d]) => d < 26)?.[1]; }

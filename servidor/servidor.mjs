@@ -68,7 +68,7 @@ export function criarServidor({ pasta, site, seguro = false, limiteMB = 1024, pr
   // Ao ligar: termina o que ficou pela metade. Modelo preparado por uma versão antiga do conversor passa por ele de novo.
   for (const a of todos("SELECT id,tipo,ativo FROM arquivos WHERE tipo IN ('ifc','prancha') AND ativo IN (1,2) ORDER BY tipo,criado")) if (!existsSync(join(leves(a.id), a.tipo === 'ifc' ? VERSAO_LEVE : 'indice'))) naFila(a.id, a.tipo); else if (a.ativo === 2) fonte.aoPreparar(a.id, true);
   for (const p of todos('SELECT id FROM projetos WHERE ativo=1')) fonte.cruzar(p.id); // só refaz o que mudou
-  const metaOk = (m) => { exigir(m && typeof m === 'object' && !Array.isArray(m) && JSON.stringify(m).length < 8192, 400, 'Dados do arquivo inválidos.'); return JSON.stringify(m); };
+  const metaOk = (m) => { if (m?.ajuste === null) delete m.ajuste; exigir(m?.ajuste === undefined || (Array.isArray(m.ajuste) && [3, 4].includes(m.ajuste.length) && m.ajuste.every((v) => Number.isFinite(v) && Math.abs(v) < 1e4)), 400, 'Correção de posição inválida.'); exigir(m && typeof m === 'object' && !Array.isArray(m) && JSON.stringify(m).length < 8192, 400, 'Dados do arquivo inválidos.'); return JSON.stringify(m); };
 
   const R = [];
   const rota = (met, cam, fn, papel = 'obra') => R.push({ met, re: new RegExp('^' + cam.replace(/:(\w+)/g, '(?<$1>[\\w-]{1,64})') + '$'), fn, papel });

@@ -1,7 +1,7 @@
 // Cruza os modelos de um projeto: node servidor/coordenar.mjs lista.json (lista = { modelos: [{ id, nome, disciplina, pasta, anterior?: { id, nome, pasta } }] }).
 // Escreve em JSON: pilares por nível, quadro de furos, passagens a conferir e o que mudou em cada modelo. Coordenadas absolutas, em metros.
 import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url';
-import { desmontar } from '../src/leve.js'; import { camadaDe } from '../src/camadas.js'; import { grupoDe, nomeLimpo } from '../src/grupos.js'; import { unificarPavimentos } from '../src/ifc-leitor.js'; import { pilaresDe, endereco, passagens, quadroFuros, comparar } from '../src/coordenar.js';
+import { desmontar, ajustar } from '../src/leve.js'; import { camadaDe } from '../src/camadas.js'; import { grupoDe, nomeLimpo } from '../src/grupos.js'; import { unificarPavimentos } from '../src/ifc-leitor.js'; import { pilaresDe, endereco, passagens, quadroFuros, comparar } from '../src/coordenar.js';
 const abrir = (f) => { const u = gunzipSync(readFileSync(f)); return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength); }, n3 = (v) => +v.toFixed(3), cx = (e) => [...e.min, ...e.max].map(n3);
 // Peça alta vem dividida por andar no formato leve: aqui volta a ser uma só.
 function emendar(l) {
@@ -10,12 +10,12 @@ function emendar(l) {
   return r;
 }
 const EH_RETO = /^Ifc(Flow|Pipe|Duct|CableCarrier|Cable)Segment/i;
-function ler({ id, nome, disciplina, pasta }, mapa, tudo) {
-  const ix = JSON.parse(new TextDecoder().decode(abrir(pasta + '/indice'))), l = [], fora = new Set((ix.soltas ?? []).map((s) => s[0]));
-  for (const b of ix.blocos) { if (!b.c) continue; const d = desmontar(abrir(`${pasta}/c${b.pav}`), ix.origem); for (const e of d.elementos) { if (fora.has(e.id)) continue; const c = camadaDe(e.tipo, disciplina); if (!tudo && c !== 'estrutura' && c !== 'furos' && !EH_RETO.test(e.tipo)) continue; l.push({ el: { id: e.id, m: id, ch: id + ':' + e.id, tipo: e.tipo, nome: nomeLimpo(e.nome), orig: e.nome, camada: c, grupo: grupoDe(e.tipo, e.nome, e.sis, c), pav: mapa?.[b.pav] ?? 0, min: e.min, max: e.max }, pos: d.pos, idx: d.idx, i0: e.i0, ni: e.ni }); } } return emendar(l);
+function ler({ id, nome, disciplina, pasta, ajuste }, mapa, tudo) {
+  const ix = ajustar(JSON.parse(new TextDecoder().decode(abrir(pasta + '/indice'))), ajuste), l = [], fora = new Set((ix.soltas ?? []).map((s) => s[0]));
+  for (const b of ix.blocos) { if (!b.c) continue; const d = desmontar(abrir(`${pasta}/c${b.pav}`), ix.origem, ix.giro); for (const e of d.elementos) { if (fora.has(e.id)) continue; const c = camadaDe(e.tipo, disciplina); if (!tudo && c !== 'estrutura' && c !== 'furos' && !EH_RETO.test(e.tipo)) continue; l.push({ el: { id: e.id, m: id, ch: id + ':' + e.id, tipo: e.tipo, nome: nomeLimpo(e.nome), orig: e.nome, camada: c, grupo: grupoDe(e.tipo, e.nome, e.sis, c), pav: mapa?.[b.pav] ?? 0, min: e.min, max: e.max }, pos: d.pos, idx: d.idx, i0: e.i0, ni: e.ni }); } } return emendar(l);
 }
 export function coordenar({ modelos }) {
-  const lidos = modelos.map((m) => { const ix = JSON.parse(new TextDecoder().decode(abrir(m.pasta + '/indice'))); return { ...m, pavs: ix.pavs.map((p) => ({ ...p })), prioridade: m.disciplina === 'arq' ? 1 : 0 }; }), pavs = unificarPavimentos(lidos), pecas = lidos.flatMap((m) => ler(m, m.mapa)), els = pecas.map((p) => p.el);
+  const lidos = modelos.map((m) => { const ix = ajustar(JSON.parse(new TextDecoder().decode(abrir(m.pasta + '/indice'))), m.ajuste); return { ...m, pavs: ix.pavs.map((p) => ({ ...p })), prioridade: m.disciplina === 'arq' ? 1 : 0 }; }), pavs = unificarPavimentos(lidos), pecas = lidos.flatMap((m) => ler(m, m.mapa)), els = pecas.map((p) => p.el);
   const nivelDe = (y) => { let r = 0; pavs.forEach((p, i) => { if (Math.abs(p.z - y) < Math.abs(pavs[r].z - y)) r = i; }); return r; }, nivelDaPeca = (h, y) => (/^Ifc(Beam|Slab)/i.test(h.tipo) ? nivelDe(h.max[1]) : Math.max(0, pavs.findLastIndex((p) => p.z <= y + 0.3)));
   // Referência de quem está na laje: os pilares que nascem nela; onde não nasce nenhum, os que chegam por baixo.
   const pilares = pavs.map((p) => pilaresDe(els, p.z)), refs = pavs.map((_, i) => { const t = new Set(pilares[i].map((p) => p.n)); return [...pilares[i], ...(pilares[i - 1] ?? []).filter((p) => !t.has(p.n)).map((p) => ({ ...p, b: true }))]; });
