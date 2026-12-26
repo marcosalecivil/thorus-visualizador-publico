@@ -32,7 +32,7 @@ export class Cena {
   }
   limpar() {
     for (const g of this.grupos?.values() ?? []) this.soltar(g); this.ocultos.clear(); this.so = this.cor = null; this.regra++;
-    this.grupos = new Map(); this.elementos = []; this.triangulos = 0; this.caixa = new T.Box3(); this.selecionar(null); this.realcar(null); this.contornar(null); this.limparMedida(); this.tirarPiso(); this.porCaixas(null); if (this.reta) this.sairReta();
+    this.grupos = new Map(); this.elementos = []; this.refsDe = new Map(); this.triangulos = 0; this.caixa = new T.Box3(); this.selecionar(null); this.realcar(null); this.contornar(null); this.limparMedida(); this.tirarPiso(); this.porCaixas(null); if (this.reta) this.sairReta();
   }
   get olho() { return this.reta ? this.orto : this.cam; }
   pedir() { this.sujo = true; if (!this.vivo && this.quadro) { this.vivo = true; requestAnimationFrame(this.quadro); } }
@@ -40,12 +40,13 @@ export class Cena {
 
   soltar(g) { for (const o of [g.malha, g.arestas, g.fant]) if (o) { this.cena.remove(o); o.geometry.dispose(); o.material.dispose(); } }
   retirar(chave) { for (const [k, g] of this.grupos) if (g.chave === chave) { this.triangulos -= g.malha.geometry.index.count / 3; this.soltar(g); this.grupos.delete(k); } this.pedir(); }
+  // Voltou o que já esteve aqui (ou trocou a versão resumida pela completa): as peças são as mesmas, só muda o desenho.
   adicionar(arq, dados, disciplina, mapa, pavs, chave = arq) {
-    const { elementos, pos, nor, cor, idx } = dados.corpo, baldes = new Map(), soltas = dados.soltas ?? new Set(); this.triangulos += idx.length / 3;
-    for (const e of elementos) {
+    const { elementos, pos, nor, cor, idx } = dados.corpo, baldes = new Map(), soltas = dados.soltas ?? new Set(), antes = this.refsDe.get(chave), velhas = antes?.length === elementos.length ? antes : null, refs = velhas ?? []; for (const e of elementos) this.triangulos += e.ni / 3;
+    for (const [n, e] of elementos.entries()) {
       const camada = camadaDe(e.tipo, disciplina); let pav = e.pav >= 0 ? mapa[e.pav] : -1;
       if (pav < 0) { pav = 0; pavs.forEach((p, i) => { if (e.min[1] >= p.z - 0.3) pav = i; }); }
-      const ref = this.elementos.push({ arq, bl: e.pav, id: e.id, ch: arq + ':' + e.id, tipo: e.tipo, nome: nomeLimpo(e.nome), grupo: grupoDe(e.tipo, e.nome, e.sis, camada), camada, pav, min: e.min, max: e.max }) - 1;
+      const ref = velhas ? velhas[n] : this.elementos.push({ arq, bl: e.pav, id: e.id, ch: arq + ':' + e.id, tipo: e.tipo, nome: nomeLimpo(e.nome), grupo: grupoDe(e.tipo, e.nome, e.sis, camada), camada, pav, min: e.min, max: e.max }) - 1; if (!velhas) refs.push(ref);
       const novo = new Map();
       for (let t = e.i0; t < e.i0 + e.ni; t += 3) {
         const vidro = cor[idx[t] * 4 + 3] < 250 || camada === 'furos', ch = `${camada}|${pav}|${vidro ? 1 : 0}`;
@@ -70,6 +71,7 @@ export class Cena {
       malha.renderOrder = b.vidro ? 2 : 0; const gr = { ...b, chave, p: 0, n: 0, c: 0, i: 0, ref: Uint32Array.from(b.ref), malha, arestas }; malha.userData.g = gr;
       this.cena.add(malha); if (arestas) this.cena.add(arestas); this.grupos.set(chave + '|' + ch, gr); if (this.reta) this.vestir(gr, true);
     }
+    this.refsDe.set(chave, refs); return refs.map((r) => this.elementos[r]);
   }
   // Arestas por elemento: deixam o modelo legível no sol e servem de linha na planta.
   criarArestas(b) {

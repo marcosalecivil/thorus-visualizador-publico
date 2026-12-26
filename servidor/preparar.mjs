@@ -6,7 +6,7 @@ import * as W from 'web-ifc';
 import { MeshoptSimplifier as S } from 'meshoptimizer';
 import { lerIfc } from '../src/ifc-leitor.js';
 import { montar, semSoltas, fatiar, cotasDeCorte } from '../src/leve.js';
-import { nomeLimpo } from '../src/grupos.js';
+import { nomeLimpo } from '../src/grupos.js'; import { resumirPasta } from './resumir.mjs';
 
 const [, , entrada, saida] = process.argv, t0 = Date.now(), ERRO = 0.003, VERSAO = 5; // 3 mm: não se vê na obra e tira a maior parte dos triângulos
 const lista = (v) => Array.from({ length: v.size() }, (_, i) => v.get(i)), val = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x);
@@ -58,5 +58,6 @@ for (const [p, g] of [...grupos].sort((a, b) => a[0] - b[0])) {
 const cat = new Map(); for (const e of r.corpo.elementos) { const n = nomeLimpo(e.nome), k = `${e.tipo}|${e.sis}|${n}`, c = cat.get(k) ?? cat.set(k, [e.tipo, n, e.sis ?? '', {}, e.nome]).get(k), p = onde(e); c[3][p] = (c[3][p] ?? 0) + 1; }
 const ambientes = r.espacos.elementos.map((e) => [e.longo || e.nome, onde(e), +((e.min[0] + e.max[0]) / 2).toFixed(2), +((e.min[2] + e.max[2]) / 2).toFixed(2)]);
 writeFileSync(`${tmp}/indice`, gzipSync(JSON.stringify({ versao: VERSAO, origem: r.origem, caixa, pavs, blocos, elementos: r.corpo.elementos.length, triangulos: tri1, catalogo: [...cat.values()], ambientes, soltas: [...soltas].slice(0, 200).map((e) => [e.id, e.nome, onde(e), e.min.map((v, a) => +((v + e.max[a]) / 2).toFixed(1))]) }))); writeFileSync(`${tmp}/v${VERSAO}`, '');
+try { await resumirPasta(tmp); } catch (e) { console.error('sem a versão resumida: ' + e.message); } // sem ela o modelo abre do mesmo jeito, só pesa mais no prédio inteiro
 rmSync(saida, { recursive: true, force: true }); renameSync(tmp, saida); closeSync(f);
 console.log(JSON.stringify({ mb: +(tam / 1048576).toFixed(1), leveMB: +(bytes / 1048576).toFixed(2), elementos: r.corpo.elementos.length, triangulos: [tri0, tri1], pavs: pavs.length, segundos: +((Date.now() - t0) / 1000).toFixed(1), memoriaMB: Math.round(process.resourceUsage().maxRSS / 1024) }));

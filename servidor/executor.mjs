@@ -37,5 +37,5 @@ export function criarExecutor({ raiz, url = null, segredo = '', avisar = () => {
     return r;
   }
   const remoto = async (op) => { let r; for (let n = 0; n < 3 && !fechado; n++) { try { r = await umaVez(op); } catch (e) { r = { ok: false, texto: Buffer.alloc(0), erro: e.message, sinal: 'caiu' }; } if (r.sinal !== 'caiu') break; if (n < 2 && !fechado) { avisar(`Conversão interrompida (${r.erro}). Tento de novo.`); await espera(1000 * 4 ** n); } } return r ?? { ok: false, texto: Buffer.alloc(0), erro: 'o servidor está desligando', sinal: 'caiu' }; };
-  return { remoto: !!url, rodar: url ? remoto : local, parar() { fechado = true; for (const x of vivos) x.kill(); } };
+  return { remoto: !!url, rodar: url ? remoto : local, local, parar() { fechado = true; for (const x of vivos) x.kill(); } };
 }

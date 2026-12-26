@@ -15,6 +15,8 @@ export function ajustar(ix, aj) {
   return { ...ix, giro, base: ix.origem, origem: [ox + dx, ix.origem[1] + dy, oz + dz], pavs: ix.pavs.map((p) => ({ ...p, z: p.z + dy })), ...(caixa ? { caixa } : {}), ...(ix.ambientes ? { ambientes: ix.ambientes.map(([n, p, x, z]) => [n, p, ...R(x, z)]) } : {}), ...(ix.soltas ? { soltas: ix.soltas.map(([id, nome, pav, p]) => [id, nome, pav, P(p).map((v, a) => v + [dx, dy, dz][a])]) } : {}) };
 }
 const TIPOS = { Float32Array, Uint16Array, Uint32Array, Uint8Array };
+// Prédio que não cabe nem resumido: de longe, as peças miúdas (parafuso, luva, caixinha) deixam de ser desenhadas. Continuam na lista e voltam quando a pessoa chega perto.
+export const semMiudas = (d, lado = 0.3) => { for (const e of d.elementos) if (e.max.every((v, a) => v - e.min[a] < lado)) e.ni = 0; return d; };
 export function desmontar(buf, desloca = [0, 0, 0], giro = 0) {
   const n = new DataView(buf).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + par4(n);
   const [cx, q, ci, il] = cab.partes.map(([t, k]) => { const a = new TIPOS[t](buf, o, k); o += par4(a.byteLength); return a; });

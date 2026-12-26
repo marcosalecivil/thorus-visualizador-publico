@@ -86,7 +86,7 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 ## Desenvolver
 - Numa máquina só, sem o Fly: `npm run build` e `npm run servidor`. Sem `CONVERSOR_URL`, a conversão roda ali mesmo.
 - `npm run build` e `npm run teste-local`: servidor de teste em http://localhost:8090, com dados fictícios. As contas ficam em `dados-teste/acesso-teste.json`.
-- `npm test`: leitura de IFC, peças soltas, pavimentos, encaixe da prancha, servidor, escolha de arquivos, Drive, conferência de origem, cruzamento entre modelos (furos, passagens, revisões), divisão da memória, limpeza do disco, cópia de segurança, encaixe automático das pranchas, conversora e simulação completa do Fly (instalador e as duas máquinas).
+- `npm test`: leitura de IFC, peças soltas, pavimentos, encaixe da prancha, servidor, escolha de arquivos, Drive, conferência de origem, cruzamento entre modelos (furos, passagens, revisões), divisão da memória, limpeza do disco, cópia de segurança, encaixe automático das pranchas, conversora, versão resumida do prédio e simulação completa do Fly (instalador e as duas máquinas).
 
 ## Carregar um projeto inteiro de uma pasta
 
@@ -95,6 +95,7 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 ## Funções na obra
 - **Tela dividida:** planta e 3D juntos; toque na planta para entrar no local. A planta mostra uma prancha limpa por vez, sempre do pavimento aberto.
 - **A prancha acompanha os filtros:** a última disciplina ligada manda na planta. "Estrutura + elétrica" abre a prancha da elétrica; ao trocar para "Estrutura + hidráulica", entra a da hidráulica no mesmo pavimento e no mesmo zoom. Com várias ligadas, as abas acima da planta escolhem qual ver. Escolher uma prancha à mão liga a disciplina dela no 3D. Sem prancha daquela disciplina no pavimento, a planta avisa e mostra o desenho tirado do modelo. A regra está em `src/acompanha.js`.
+- **Prédio inteiro no tablet e no celular:** cada modelo tem duas versões de cada pavimento, a completa e uma resumida, com as mesmas peças e muito menos triângulos. Em projeto pesado, "Prédio" abre com a resumida; o pavimento aberto e o trecho de que a pessoa se aproxima entram completos sozinhos, e a medida sempre usa a versão completa. A resumida nasce junto com o modelo; nos que já estavam prontos, o servidor faz ao ligar, sem converter de novo (`servidor/resumir.mjs`). Vale para qualquer projeto, venha do Drive ou de envio manual. Se nem a resumida couber no aparelho, as peças com menos de 30 cm só aparecem de perto; o aviso de prédio grande demais fica para o que ainda passar disso.
 - **Disciplinas:** as 8 sempre visíveis; a que não tem arquivo carregado aparece como "sem modelo".
 - **Sistemas e cores:** ligar, deixar transparente, isolar e colorir por disciplina, sistema, arquivo ou propriedade. O resultado pode virar filtro salvo.
 - **Faixa de vista:** régua ao lado do 3D com dois pegadores. Mostra só o que está entre as duas alturas, no 3D e na planta. Prontas: andar todo, piso, paredes e teto; ▲ e ▼ trocam de andar com a mesma faixa.
