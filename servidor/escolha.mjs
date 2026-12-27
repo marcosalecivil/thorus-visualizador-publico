@@ -15,7 +15,7 @@ export const codigoDaPasta = (caminho) => { for (const p of [...caminho].reverse
 const RUIDO = /^(MOD|IFC|PSET|PBA|MODELO|REVISAO|FINAL|\d{5,}|\d{2}[A-Z]{2,6})$/, ESTUDO = /ESTUDO|TESTE|COPIA|RASCUNHO|\bSEM\b|PARCIAL/;
 
 export function lerNome(nome) {
-  const t = limpo(nome).replace(/\.(IFC|PDF|RVT)$/, '').split(/[\s_\-().]+/).filter(Boolean), r = { codigo: null, etapa: null, passo: 0, numero: '', revisao: null, resto: [], estudo: ESTUDO.test(limpo(nome).replace(/[_-]/g, ' ')) };
+  const t = limpo(nome).replace(/\.(IFC|PDF|RVT)$/, '').split(/[\s_\-().]+/).filter(Boolean), r = { codigo: null, etapa: null, passo: 0, numero: '', revisao: null, antes: [], resto: [], estudo: ESTUDO.test(limpo(nome).replace(/[_-]/g, ' ')) };
   const conhecido = (x) => [...DE_FORA, ...INSTALACAO, ...OUTROS].includes(IGUAL[x] ?? x);
   for (const [i, x] of t.entries()) {
     const cod = IGUAL[x] ?? x, ou = r.codigo || (!conhecido(x) && conhecido(t[i + 1])); let m; // a etapa vem depois da disciplina (HID-EXE) ou logo antes dela (EX-HID)
@@ -26,7 +26,7 @@ export function lerNome(nome) {
     else if (ou && r.etapa === null && (m = /^(AP|EP)(\d?)$/.exec(x))) { r.etapa = 2; r.passo = +m[2] || 0; }
     else if (ou && r.etapa === null && (m = /^(PAR|EV|ES)(\d?)$/.exec(x))) { r.etapa = 1; r.passo = +m[2] || 0; }
     else if (r.codigo && !r.numero && /^\d{3,4}$/.test(x)) r.numero = x;
-    else if (r.codigo && !RUIDO.test(x)) r.resto.push(x);
+    else if (!RUIDO.test(x)) (r.codigo ? r.resto : r.antes).push(x);
   }
   r.chave = [r.codigo ?? 'OUTRO', r.numero, ...r.resto].filter(Boolean).join('-'); return r;
 }
@@ -39,10 +39,16 @@ const agrupar = (l, f) => { const m = new Map(); for (const x of l) { const k = 
 const dia = (t) => new Date(t).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }), maisNovo = (l) => Math.max(...l.map((x) => x.quando));
 
 // Siglas que são a mesma disciplina, para comparar o que existe em pastas diferentes.
-const FAMILIA = { SDR: 'SAN', DRE: 'SAN', ESG: 'SAN', COM: 'TEL', PPCI: 'PCI', INC: 'PCI', PSC: 'EPR', ELT: 'ELE', AVAC: 'CLI', HDS: 'HID', PLU: 'HID', GLP: 'GAS' }, fam = (c) => FAMILIA[c] ?? c, NOME = { ARQ: 'arquitetura', EST: 'estrutura' };
+const FAMILIA = { SDR: 'SAN', DRE: 'SAN', ESG: 'SAN', COM: 'TEL', PPCI: 'PCI', INC: 'PCI', PSC: 'EPR', ELT: 'ELE', AVAC: 'CLI', HDS: 'HID', PLU: 'HID', GLP: 'GAS' }, NOME = { ARQ: 'arquitetura', EST: 'estrutura' };
+export const fam = (c) => FAMILIA[c] ?? c;
 const ONDE = { entrega: 'está em entregas', trabalho: 'está em trabalho', solto: 'está fora das pastas 04 e 05', externo: 'está em arquivos externos', modelos: 'está em 05 MODELOS' }, novo = (l) => [...l].sort((a, b) => b.quando - a.quando)[0];
 
-export function escolher(arquivos, { incluir = [], excluir = [], fase } = {}) {
+// O arquivo incluído à mão é lembrado pelo nome, sem a revisão, e pela pasta: a próxima revisão dele entra sozinha. Os parecidos que já existiam naquele dia ficam de fora, porque quem incluiu viu e não escolheu.
+const marca = (nome) => { const n = lerNome(nome); return n.codigo ? [...n.antes.filter((x) => !/^\d+$/.test(x)), n.chave].join('-') : chavePrancha(nome.replace(/\.\w{3}$/, '')); };
+// "salvo" é o que já está no projeto por esse pedido: { nome, zona, desde }. O que chegou à pasta depois de "desde" é revisão nova, e não opção recusada.
+export function lembrarIncluido(id, arquivos, salvo = null) { const x = arquivos.find((a) => a.id === id), de = x ? { nome: x.nome, zona: zonaDe(x.caminho) } : salvo; if (!de) return null; const chave = marca(de.nome), chegouDepois = (a) => !!salvo?.desde && Date.parse(a.modificado) > Date.parse(salvo.desde); return { chave, zona: de.zona, vistos: x ? arquivos.filter((a) => a.id !== id && /\.ifc$/i.test(a.nome) && zonaDe(a.caminho) === de.zona && marca(a.nome) === chave && !chegouDepois(a)).map((a) => a.id) : [] }; }
+
+export function escolher(arquivos, { incluir = [], excluir = [], fase, mao = {} } = {}) {
   const casa = fase === 'entrega' ? 'entrega' : 'modelos', ler = (re) => arquivos.filter((a) => re.test(a.nome)).map((a) => ({ ...a, zona: zonaDe(a.caminho), n: lerNome(a.nome), quando: Date.parse(a.modificado) || 0, avisos: [] }));
   const itens = ler(/\.ifc$/i), revit = ler(/(?<!\.\d{4})\.rvt$/i).filter((x) => x.zona === 'modelos' && !x.n.estudo && !x.caminho.some((c) => COPIA.modelos.test(limpo(c)))), fora = [], dentro = [], avisos = [];
   for (const x of itens) if (!x.n.codigo && x.zona !== 'solto' && !NO_PADRAO.test(limpo(x.nome))) { const c = codigoDaPasta(x.caminho); if (c) { x.n.codigo = c; x.n.chave = x.n.chave.replace(/^OUTRO/, c); x.pelaPasta = true; x.avisos.push('O nome não diz a disciplina; usei a da pasta.'); } }
@@ -88,12 +94,14 @@ export function escolher(arquivos, { incluir = [], excluir = [], fase } = {}) {
 
   for (const v of dentro) { const n = itens.find((x) => x.zona === 'obsoleto' && x.n.chave === v.n.chave && x.n.etapa === v.n.etapa && x.n.revisao !== null && v.n.revisao !== null && x.n.revisao > v.n.revisao); if (n) v.avisos.push(`Há uma revisão maior na pasta de obsoletos: ${n.nome}.`); }
 
-  const pub = (x) => ({ id: x.id, ...(x.local ? { local: x.local } : {}), nome: x.nome, caminho: x.caminho, tamanho: x.tamanho, modificado: x.modificado, md5: x.md5, chave: x.n.chave, codigo: x.n.codigo, zona: x.zona, disciplina: x.n.codigo ? disciplinaDoArquivo(x.n.codigo) : 'auto', avisos: x.avisos, ...(incluir.includes(x.id) ? { manual: true } : {}) }), chaves = new Set(excluir);
-  const pedidos = fora.filter((x) => incluir.includes(x.id)); for (const x of pedidos) x.avisos.push('Incluído à mão pela equipe.');
-  return { fase: casa, escolhidos: [...dentro.filter((x) => !chaves.has(x.n.chave)), ...pedidos].map(pub), fora: [...fora.filter((x) => !incluir.includes(x.id)).map((x) => ({ ...pub(x), motivo: x.motivo })), ...dentro.filter((x) => chaves.has(x.n.chave)).map((x) => ({ ...pub(x), motivo: 'retirado à mão pela equipe' }))], avisos };
+  const pedidos = new Map(); for (const id of incluir) { const m = mao[id], dele = (x) => x.id === id || (!!m && x.zona === m.zona && !m.vistos.includes(x.id) && marca(x.nome) === m.chave), l = fora.filter(dele).sort(melhor); if (!l.length || dentro.some(dele)) continue; /* ele, ou a revisão dele, já entra pela regra */ if (!pedidos.has(l[0].id)) { pedidos.set(l[0].id, id); l[0].avisos.push('Incluído à mão pela equipe.'); } for (const x of l.slice(1)) x.motivo = `superado por ${l[0].nome}`; }
+  const pub = (x) => ({ id: x.id, ...(x.local ? { local: x.local } : {}), nome: x.nome, caminho: x.caminho, tamanho: x.tamanho, modificado: x.modificado, md5: x.md5, chave: x.n.chave, codigo: x.n.codigo, zona: x.zona, disciplina: x.n.codigo ? disciplinaDoArquivo(x.n.codigo) : 'auto', avisos: x.avisos, ...(pedidos.has(x.id) ? { manual: pedidos.get(x.id) } : {}) }), chaves = new Set(excluir); // "manual" é o arquivo que a equipe tocou, mesmo quando o que vale já é uma revisão dele
+  return { fase: casa, escolhidos: [...dentro.filter((x) => !chaves.has(x.n.chave)), ...fora.filter((x) => pedidos.has(x.id))].map(pub), fora: [...fora.filter((x) => !pedidos.has(x.id)).map((x) => ({ ...pub(x), motivo: x.motivo })), ...dentro.filter((x) => chaves.has(x.n.chave)).map((x) => ({ ...pub(x), motivo: 'retirado à mão pela equipe' }))], avisos };
 }
-// O que está salvo aqui só é trocado por algo mais novo: revisão maior no nome ou, sem ela, data mais recente. Os dois são { nome, modificado }.
-export function maisNovoQue(a, b) { const x = lerNome(a.nome).revisao, y = lerNome(b.nome).revisao; return x !== null && y !== null && x !== y ? x > y : (Date.parse(a.modificado) || 0) > (Date.parse(b.modificado) || 0) + 1000; }
+// Qual dos dois nomes é mais novo: etapa, passo e revisão, nesta ordem, porque a etapa nova recomeça a numeração. Zero quando o nome não decide. EXE sem número e EX2 na mesma etapa: o número ganha, mas a falta dele não faz ninguém perder.
+export function porNome(a, b) { const x = lerNome(a), y = lerNome(b); if (x.etapa !== null && y.etapa !== null) { if (x.etapa !== y.etapa) return x.etapa - y.etapa; if (x.passo !== y.passo && (x.passo > y.passo || x.passo)) return x.passo - y.passo; } return x.revisao !== null && y.revisao !== null ? x.revisao - y.revisao : 0; }
+// O que está salvo aqui só é trocado por algo mais novo: pelo nome ou, se ele não decide, pela data. Os dois são { nome, modificado }.
+export function maisNovoQue(a, b) { const c = porNome(a.nome, b.nome); return c ? c > 0 : (Date.parse(a.modificado) || 0) > (Date.parse(b.modificado) || 0) + 1000; }
 
 // Pranchas de instalações: das entregas quando o projeto já tem executivo entregue; antes disso, do que está em trabalho.
 export const fasePranchas = (arquivos) => (arquivos.some((a) => { if (!/\.(ifc|pdf)$/i.test(a.nome) || zonaDe(a.caminho) !== 'entrega') return false; const n = lerNome(a.nome); return INSTALACAO.includes(n.codigo) && (n.etapa ?? 4) === 4 && !n.estudo; }) ? 'entrega' : 'trabalho');

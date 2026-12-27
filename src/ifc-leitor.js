@@ -1,6 +1,6 @@
 // Leitura de um IFC com web-ifc. Roda no worker do navegador e também no teste em Node.
 // Saída em metros, eixo Y para cima (x = leste, z = sul).
-import * as W from 'web-ifc';
+import * as W from 'web-ifc'; export { unificarPavimentos } from './andar.js';
 const PREFIXO = { MILLI: 1e-3, CENTI: 1e-2, DECI: 1e-1, KILO: 1e3 };
 const lista = (v) => Array.from({ length: v.size() }, (_, i) => v.get(i));
 const val = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x);
@@ -105,31 +105,4 @@ export async function lerPropriedades(api, m, id) {
     if (itens.length) grupos.push({ nome: String(val(ps.Name) ?? 'Propriedades'), itens });
   }
   return grupos;
-}
-
-// Junta os pavimentos de vários arquivos pela cota: "N1 - TIPO" a 2,95 m e "1º Pavimento" a 3,00 m viram o mesmo.
-// Nível de referência (cota da rua, ponto georreferenciado) não é andar: o que estiver nele vai para o pavimento de baixo, ou para o primeiro.
-const AUXILIAR = /geo\s*-?\s*r+ef|n[ií]vel da rua|n[ií]vel de refer|^\W*origem\b/i;
-export function unificarPavimentos(porArquivo, tol = 0.6) {
-  // Arquitetura manda nos nomes; sem ela, o arquivo com mais pavimentos. Modelo de furos não cria pavimento: seus níveis auxiliares vão para o andar de baixo.
-  const peso = (a) => (a.disciplina === 'furos' ? -1 : (a.prioridade ?? 0)), ordem = [...porArquivo].sort((a, b) => peso(b) - peso(a) || b.pavs.length - a.pavs.length);
-  const res = [];
-  // Modelo inteiro mais alto ou mais baixo que os outros: os pavimentos de mesmo nome dizem quanto, e ele não cria andares repetidos.
-  const nome = (p) => p.nome.trim().toLowerCase(), so = (l, n) => { const r = l.filter((p) => nome(p) === n); return r.length === 1 ? r[0] : null; };
-  const desvio = (arq) => { const d = arq.pavs.flatMap((p) => { const a = so(arq.pavs, nome(p)) && so(res, nome(p)); return a ? [p.z - a.z] : []; }).sort((a, b) => a - b), v = d[d.length >> 1]; return d.length >= 2 && Math.abs(v) > tol && d.filter((x) => Math.abs(x - v) < 0.03).length >= d.length * 0.6 ? v : 0; };
-  for (const arq of ordem) { const dy = desvio(arq); arq.mapa = arq.pavs.map((o) => {
-    const p = { nome: o.nome, z: o.z - dy }; if (AUXILIAR.test(o.nome) && porArquivo.some((a) => a.pavs.some((q) => !AUXILIAR.test(q.nome)))) return { aux: p.z }; let i = res.findIndex((q) => Math.abs(q.z - p.z) <= tol);
-    if (i < 0 && arq.disciplina === 'furos' && res.length) { let z = -Infinity; i = 0; res.forEach((q, k) => { if (q.z <= p.z + tol && q.z > z) { z = q.z; i = k; } }); }
-    if (i < 0) i = res.push({ nome: p.nome, z: p.z }) - 1;
-    return res[i];
-  }); }
-  res.sort((a, b) => a.z - b.z);
-  for (const arq of porArquivo) arq.mapa = arq.mapa.map((p) => (p.aux == null ? res.indexOf(p) : Math.max(0, res.findLastIndex((q) => q.z <= p.aux + tol))));
-  return renomear(res);
-}
-// O Revit batiza pavimentos copiados como "TIPO 796942". Na obra vale a ordem: Tipo 1, Tipo 2, Tipo 3…
-function renomear(pavs) {
-  const base = (n) => n.replace(/\s*[-_]?\s*\d+\s*$/, '').trim(), grupos = new Map(); for (const p of pavs) { const b = base(p.nome).toUpperCase(); if (b) (grupos.get(b) ?? grupos.set(b, []).get(b)).push(p); }
-  for (const [b, l] of grupos) if (l.some((p) => /\d{4,}\s*$/.test(p.nome))) l.forEach((p, i) => { p.nome = b[0] + b.slice(1).toLowerCase() + (l.length > 1 ? ' ' + (i + 1) : ''); });
-  return pavs;
 }

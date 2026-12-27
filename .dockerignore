@@ -4,9 +4,12 @@ dados
 dados-teste
 amostras
 .git
-.env
+**/.env
 *.tgz
 dist-link
-chaves
+**/chaves
+**/*service-account*.json
+**/google*.json
+**/*.pem
 telas
 LEIAME.md

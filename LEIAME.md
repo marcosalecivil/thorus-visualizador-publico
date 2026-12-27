@@ -30,7 +30,15 @@ Os nomes no Fly são únicos no mundo. Se `thorus-visualizador` já estiver em u
 ## Perfis
 - **Administrador:** tudo, inclusive pessoas e acessos.
 - **Equipe Thórus:** todos os projetos, envio de arquivos e posição das pranchas.
-- **Obra ou cliente:** só os projetos liberados; comenta, cria tarefas e preenche checklists.
+- **Obra ou cliente:** só os projetos liberados; comenta, cria tarefas e preenche checklists. Arquivo que a equipe retira deixa de abrir para ela.
+
+**Entrar:** a entrada vale 30 dias e se renova com o uso. Oito senhas erradas em 15 minutos travam aquela conta, só naquele endereço de internet, por até 15 minutos. Os colegas do mesmo canteiro continuam entrando.
+
+**Senha perdida:** um administrador gera um link novo em **Projetos → Pessoas → Nova senha**. Se quem perdeu é o único administrador, rode no computador onde o Fly está instalado:
+
+`fly ssh console -a thorus-visualizador -C "node /app/servidor/novo-convite.mjs e-mail-da-conta"`
+
+Ele mostra um link que vale 7 dias, uma vez só. Quem abre o link escolhe a senha nova. Fora do Fly: `node servidor/novo-convite.mjs e-mail-da-conta`.
 
 ## Ler os projetos direto do Google Drive
 O servidor entra no Drive da Thórus só para ler. Ele não grava, não move e não apaga nada lá.
@@ -51,18 +59,23 @@ Dois bloqueios comuns: contas do Google Cloud criadas depois de maio de 2024 pro
 **O que ele carrega:**
 - Arquitetura e estrutura: só da pasta `04 ARQUIVOS EXTERNOS`, sempre do último pacote recebido.
 - Modelos da Thórus: da pasta `05 MODELOS`. Em **Menu → Arquivos do projeto → Pasta das instalações**, a equipe pode usar a pasta de entregas num projeto já entregue.
-- De cada disciplina e número, a etapa mais avançada, depois a maior revisão, depois a data.
+- De cada disciplina e número, a etapa mais avançada, depois a maior revisão, depois a data. A etapa nova que recomeça em R00 ganha da revisão alta da etapa anterior.
 - **Sempre o mais novo:** o arquivo do Drive só substitui o salvo quando é mais novo. Se a pasta voltar para um mais velho, fica o salvo, e a equipe recebe o aviso.
 - **Só IFC.** O visualizador não abre Revit, mas compara as datas: avisa quando há Revit sem IFC na `05 MODELOS`, quando o Revit é mais de 7 dias mais novo que o IFC e quando há IFC mais novo em outra pasta.
 - IFC cortado no meio ou sem nenhuma peça não entra no lugar do bom.
 - Climatização e outras disciplinas projetadas por terceiros: do último pacote recebido em arquivos externos, quando a Thórus não tem modelo próprio.
 - Se o nome não disser a disciplina, vale a pasta (`Estrutural`, `Climatização`…), com aviso.
-- Nunca: pastas de obsoletos, de compatibilização, de testes e de apartamentos personalizados, nem arquivos com ESTUDO, TESTE, CÓPIA ou SEM no nome. A lista "IFCs deixados de fora" mostra o motivo de cada um e permite incluir à mão.
-- Pranchas: das entregas, assim que houver executivo entregue; antes disso, de `02 TRABALHO`. A revisão nova entra sozinha na posição da anterior. Folha nova é trazida com um toque, ou todas de uma vez em **Trazer todas**. Nos projetos escolhidos da lista e nos do `projetos.json`, todas vêm sozinhas.
+- Nunca: pastas de obsoletos, de compatibilização, de testes e de apartamentos personalizados, nem arquivos com ESTUDO, TESTE, CÓPIA ou SEM no nome. A lista "IFCs deixados de fora" mostra o motivo de cada um e permite incluir à mão. O incluído é lembrado pelo nome e pela pasta: a próxima revisão dele entra sozinha.
+- Atalhos do Drive não são seguidos, porque podem levar a outro projeto. A equipe recebe o aviso e coloca na pasta o arquivo de verdade.
+- Pranchas: das entregas, assim que houver executivo entregue; antes disso, de `02 TRABALHO`. A revisão nova entra sozinha na posição da anterior. Folha nova é trazida com um toque, ou todas de uma vez em **Trazer todas**. Nos projetos escolhidos da lista e nos do `projetos.json`, todas vêm sozinhas. Folha que sai da entrega sai do projeto, com aviso; a de uma disciplina ainda não entregue continua.
 
 **Posição das pranchas:** o servidor encaixa cada folha na planta sem ninguém clicar. Ele lê o andar no título, a escala no carimbo e compara o desenho com o modelo da própria disciplina e com as pranchas já posicionadas. Só aceita quando uma medida se destaca muito ou quando duas concordam em 15 cm; a equipe vê "Posição automática, confira". As que ele não garante ficam como "Ainda sem posição", para posicionar com dois cliques, e cada uma posicionada ajuda as próximas. As pranchas de furação costumam ser as primeiras a encaixar, porque os furos do desenho batem com os do modelo. Pranchas giradas no papel precisam ser posicionadas à mão.
 
-A versão nova só aparece para a obra depois de convertida; até lá fica a anterior. Se a pasta sumir ou vier vazia, nada é retirado.
+A versão nova só aparece para a obra depois de convertida; até lá fica a anterior.
+
+**Quando a pasta tem problema:** se ela sumir, vier vazia, mudar de nome ou perder a maior parte dos arquivos de uma vez, nada é retirado, e a equipe recebe o aviso. A obra vê desde quando a pasta não é conferida. Se faltar disco, entra o que cabe, e o resto aparece na lista do que falta.
+
+**Projeto ligado à pasta errada:** toque em **Desligar da pasta** e ligue a certa. O que veio da errada sai na hora, e a obra não abre mais. O que foi enviado à mão fica.
 
 **Modelo fora de posição:** depois de cada mudança o servidor compara todos os modelos e avisa a equipe qual está deslocado, quanto e para onde. A obra não vê esse aviso.
 - Altura: compara as cotas dos pavimentos de mesmo nome. Acusa a partir de 20 cm.
@@ -75,7 +88,7 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 ## Memória, disco e cópia de segurança
 **Prumadas e pilares de vários andares.** A peça desenhada inteira no modelo é dividida por pavimento na conversão. Assim o shaft aparece em todos os andares que atravessa, e a conferência de furos continua vendo a peça inteira.
 
-**Conversão dos modelos.** O site manda para a conversora só os arquivos de cada trabalho e guarda o resultado. São até três modelos ao mesmo tempo, somando no máximo 6,5 GB de memória (`CONVERSORES` e `CONVERSOR_MB` nos dois arquivos do Fly). Se a conexão cair, o trabalho recomeça sozinho. Modelo que falha três vezes para de ser tentado até a equipe tocar em **Atualizar agora** ou salvar um arquivo novo. Verificação sem novidade no Drive não liga a conversora.
+**Conversão dos modelos.** O site manda para a conversora só os arquivos de cada trabalho e guarda o resultado. São até três modelos ao mesmo tempo, somando no máximo 6,5 GB de memória (`CONVERSORES` e `CONVERSOR_MB` nos dois arquivos do Fly). Se a conexão cair, o trabalho recomeça sozinho. O que falha três vezes (converter, comparar, posicionar ou cruzar) para de ser tentado, e a equipe é avisada, até alguém tocar em **Atualizar agora** ou chegar um arquivo novo. Verificação sem novidade no Drive não liga a conversora.
 
 **Disco.** Começa com 20 GB e cresce de 10 em 10, até 100 GB, quando passa de 80% de uso. Ele cresce, mas não encolhe. Uma vez por dia, o site apaga o IFC original que veio do Drive e foi trocado há mais de sete dias, e guarda as versões leves das duas últimas revisões, para comparar. Nunca apaga o que foi enviado à mão, fotos, documentos ou modelos em uso.
 
@@ -83,14 +96,25 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 - O Fly guarda uma foto do disco inteiro por dia, durante 30 dias. Para ver: `fly volumes list -a thorus-visualizador` e `fly volumes snapshots list ID-DO-DISCO`.
 - O site guarda em `/dados/copias` as três últimas cópias diárias (`COPIAS` no `fly.toml`) de contas, comentários, tarefas, posições das pranchas, fotos e envios à mão. Modelos do Drive ficam de fora, porque voltam de lá.
 
+**Voltar para uma cópia de segurança.** São três passos, no computador onde o Fly está instalado:
+1. Veja as cópias que existem, com a data de cada uma: `fly ssh console -a thorus-visualizador -C "node /app/servidor/restaurar.mjs"`
+2. Rode o mesmo comando com o nome da escolhida no fim, por exemplo `fly ssh console -a thorus-visualizador -C "node /app/servidor/restaurar.mjs thorus-2026-12-20-06-00"`. Ele confere se a cópia está boa e deixa o pedido. Nada muda ainda.
+3. Religue o site: `fly apps restart thorus-visualizador`. Ele volta com os dados daquela cópia.
+
+O que estava no ar não se perde: fica no disco, em `/dados/antes-de-restaurar-<data>`. O que foi registrado depois da cópia não está nela. Os modelos do Drive voltam sozinhos, da pasta de cada projeto. Se o banco de dados estragar e não abrir, o site fica em manutenção, e os passos são os mesmos. Fora do Fly: `node servidor/restaurar.mjs`, sem e depois com o nome da cópia, e então pare e ligue o servidor.
+
+**Avisos.** A tela de projetos avisa a equipe quando a cópia de segurança falha ou atrasa, quando o disco está acabando, quando uma pasta do Drive não é lida há mais de um dia e quando um trabalho desistiu depois de três tentativas. Para vigiar de fora, cadastre `https://thorus-visualizador.fly.dev/api/saude/tudo` num serviço que visita endereços de tempos em tempos. A resposta é 200 quando está tudo bem e 503 quando não está, com a parte que falhou: `banco`, `grava`, `copia`, `drive` ou `disco`. Nenhum dado dos projetos aparece ali. O próprio Fly usa `/api/saude`, que só olha se o banco responde.
+
 ## Desenvolver
 - Numa máquina só, sem o Fly: `npm run build` e `npm run servidor`. Sem `CONVERSOR_URL`, a conversão roda ali mesmo.
 - `npm run build` e `npm run teste-local`: servidor de teste em http://localhost:8090, com dados fictícios. As contas ficam em `dados-teste/acesso-teste.json`.
-- `npm test`: leitura de IFC, peças soltas, pavimentos, encaixe da prancha, servidor, escolha de arquivos, Drive, conferência de origem, cruzamento entre modelos (furos, passagens, revisões), divisão da memória, limpeza do disco, cópia de segurança, encaixe automático das pranchas, conversora, versão resumida do prédio e simulação completa do Fly (instalador e as duas máquinas).
+- `npm test`: roda tudo junto, em cerca de meio minuto: leitura de IFC, peças soltas, pavimentos, encaixe da prancha, geometria do 3D, fila de pedidos feitos sem sinal, servidor, escolha de arquivos, Drive, conferência de origem, cruzamento entre modelos (furos, passagens, revisões), divisão da memória, limpeza do disco, cópia de segurança, encaixe automático das pranchas, conversora, versão resumida do prédio, dias ruins do servidor e do Drive, volta de uma cópia de segurança, o combinado entre o servidor e o aplicativo e simulação completa do Fly (instalador e as duas máquinas).
 
 ## Carregar um projeto inteiro de uma pasta
 
-`THORUS_EMAIL=… THORUS_SENHA=… node scripts/carregar-pasta.mjs <pasta> "<nome do projeto>" [endereço do servidor]` envia todos os IFCs e PDFs da pasta, reconhece a disciplina pelo código do arquivo e pula o que já foi enviado. Depois do envio, o servidor prepara sozinho a versão leve de cada modelo.
+`THORUS_EMAIL=… THORUS_SENHA=… node scripts/carregar-pasta.mjs <pasta> "<nome do projeto>" [endereço do servidor]` envia todos os IFCs e PDFs da pasta, reconhece a disciplina pelo código do arquivo e pula o que já foi enviado. Depois do envio, o servidor prepara sozinho a versão leve de cada modelo. Se houver arquivos com o mesmo nome em pastas diferentes, ele não envia nada e lista quais são. Rodar de novo mostra o que não entrou, com o motivo.
+
+**Envio à mão, por aqui ou em Arquivos do projeto:** IFC cortado no meio e arquivo que não é IFC nem PDF são recusados na hora. Quando já existe um com o mesmo nome, o novo só toma o lugar depois de convertido; se não converter, o anterior continua valendo. Em projeto ligado ao Drive, o arquivo da pasta com o mesmo nome volta a valer na leitura seguinte: para trocar de vez, salve a revisão nova na pasta. Revisão com outro nome (R02 no lugar da R01) fica ao lado da anterior até ser salva na pasta também. Aí a anterior sai, e a posição da prancha passa para a nova.
 
 ## Funções na obra
 - **Tela dividida:** planta e 3D juntos; toque na planta para entrar no local. A planta mostra uma prancha limpa por vez, sempre do pavimento aberto.
@@ -101,7 +125,7 @@ Sem o Google, `DRIVE_PASTA` pode apontar para uma pasta do próprio computador, 
 - **Faixa de vista:** régua ao lado do 3D com dois pegadores. Mostra só o que está entre as duas alturas, no 3D e na planta. Prontas: andar todo, piso, paredes e teto; ▲ e ▼ trocam de andar com a mesma faixa.
 - **Cortar:** caixa com setas no 3D e bordas na planta, trecho riscado na planta ou corte por uma face.
 - **Isolar:** toque em uma ou mais peças, no 3D ou na planta, e escolha só isto, ocultar, o sistema ou a disciplina.
-- **Pedir ajuste:** toque no ponto, no 3D ou na planta. Guarda motivo, texto, peça, disciplina, endereço pelo pilar e uma imagem marcada que pode ser riscada. Situações: aberto, em análise e resolvido. Com servidor, todos do projeto veem; na versão em link, ficam no banco do próprio link.
+- **Pedir ajuste:** toque no ponto, no 3D ou na planta. Guarda motivo, texto, peça, disciplina, endereço pelo pilar e uma imagem marcada que pode ser riscada. Cada comentário e cada tarefa tem um número no projeto, que não muda e não é usado de novo. Situações: aberto, em análise e resolvido. Com servidor, todos do projeto veem; na versão em link, ficam no banco do próprio link.
 - **Medir:** pontos, laser, menor distância entre peças, comprimento e área na planta.
 - **Modelos do projeto (toque no nome do projeto):** quantos modelos da pasta estão abertos, a revisão de cada um, o que tem revisão nova e o que falta carregar.
 - **Endereço pelo pilar:** todo ponto, peça, furo e comentário diz onde fica pelos pilares da estrutura ("Entre P32 e P56, a 0,76 m do P32"). Precisa do modelo de estrutura.

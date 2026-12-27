@@ -1,5 +1,5 @@
 // Cópia de segurança com o servidor ligado. Uso: node servidor/copiar-seguranca.mjs <pasta de destino> [--tudo] [--manter=7] [--se-passou=20]
-// Leva contas, projetos, pedidos, fotos, documentos e tudo o que foi enviado à mão. O que veio do Drive fica de fora, porque o servidor busca de novo; --tudo leva também.
+// Leva contas, projetos, pedidos, fotos, documentos e tudo o que foi enviado à mão. O que veio do Drive fica de fora enquanto o projeto está ligado à pasta, porque o servidor busca de novo; --tudo leva também.
 // No mesmo disco, os arquivos entram por referência e não ocupam espaço de novo. --manter guarda só as últimas; --se-passou só copia se a última tem mais de tantas horas.
 import { DatabaseSync } from 'node:sqlite'; import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'; import { join, resolve } from 'node:path';
 const args = process.argv.slice(2), raiz = args.find((a) => !a.startsWith('--')), op = (n) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1], origem = process.env.DADOS ?? resolve(import.meta.dirname, '../dados');
@@ -8,7 +8,7 @@ mkdirSync(raiz, { recursive: true }); const NOME = /^thorus-\d{4}-\d\d-\d\d-\d\d
 if (op('se-passou') && ultima && Date.now() - statSync(join(raiz, ultima)).mtimeMs < +op('se-passou') * 36e5) process.exit(0);
 const destino = join(raiz, 'thorus-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')), parte = destino + '.parte'; if (existsSync(destino)) { console.error('Já existe: ' + destino); process.exit(1); } mkdirSync(join(parte, 'arquivos'), { recursive: true });
 const db = new DatabaseSync(join(origem, 'dados.db')); db.exec('PRAGMA busy_timeout=5000'); db.prepare('VACUUM INTO ?').run(join(parte, 'dados.db')); db.close();
-const copia = new DatabaseSync(join(parte, 'dados.db')), tem = copia.prepare("SELECT 1 FROM sqlite_master WHERE name='origens'").get(), doDrive = new Set(args.includes('--tudo') || !tem ? [] : copia.prepare('SELECT arquivo FROM origens').all().map((x) => x.arquivo)), l = copia.prepare('SELECT id FROM arquivos').all(); copia.close(); let n = 0, fora = 0;
+const copia = new DatabaseSync(join(parte, 'dados.db')), tem = copia.prepare("SELECT 1 FROM sqlite_master WHERE name='origens'").get(), doDrive = new Set(args.includes('--tudo') || !tem ? [] : copia.prepare('SELECT o.arquivo FROM origens o JOIN arquivos a ON a.id=o.arquivo JOIN fontes f ON f.projeto=a.projeto').all().map((x) => x.arquivo)), l = copia.prepare('SELECT id FROM arquivos').all(); copia.close(); let n = 0, fora = 0;
 for (const { id } of l) { const f = join(origem, 'arquivos', id); if (doDrive.has(id)) { fora++; continue; } if (!existsSync(f)) continue; const d = join(parte, 'arquivos', id); try { linkSync(f, d); } catch { copyFileSync(f, d); } n++; }
 renameSync(parte, destino); if (op('manter')) for (const x of copias().slice(0, -Math.max(1, +op('manter')))) rmSync(join(raiz, x), { recursive: true, force: true });
 console.log(`Cópia pronta em ${destino}: ${n} arquivos${fora ? `; ${fora} do Drive ficaram de fora` : ''}.`);

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Visualizador BIM da Thórus para uso em obra",
   "scripts": {
-    "test": "node scripts/testar-pavimentos.mjs && node scripts/testar-soltas.mjs && node scripts/testar-ifc.mjs && node scripts/testar-encaixe.mjs && node scripts/testar-fatias.mjs && node scripts/testar-acompanha.mjs && node scripts/testar-nomes.mjs && node --test servidor/testar.mjs servidor/testar-escolha.mjs servidor/testar-drive.mjs servidor/testar-posicao.mjs servidor/testar-fonte.mjs servidor/testar-coordenar.mjs servidor/testar-maquina.mjs servidor/testar-encaixar.mjs servidor/testar-conversor.mjs servidor/testar-fly.mjs servidor/testar-resumir.mjs",
+    "test": "node --test --test-concurrency=4 \"scripts/testar-*.mjs\" \"servidor/testar*.mjs\"",
     "dev": "vite --port 5188 --strictPort",
     "build": "vite build",
     "modelo": "node scripts/gerar-modelo.mjs",

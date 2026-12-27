@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1D0533">
+<meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Thórus Obra">
 <meta name="format-detection" content="telephone=no">
 <title>Thórus · Visualizador de obra</title>
-<link rel="icon" href="./marca/logo-roxo.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./marca/icone-192.png">
 <link rel="manifest" href="./manifesto.webmanifest">
 <link rel="apple-touch-icon" href="./marca/icone-192.png">
 <link rel="stylesheet" href="./src/estilo.css">
@@ -20,8 +21,8 @@
 <i id="medida" aria-hidden="true"></i>
 <header class="topo">
   <img src="./marca/logo-branco.png" alt="Thórus Engenharia" class="logo">
-  <button class="projeto" id="projeto" title="Trocar de projeto">Carregando…</button>
-  <p class="rede" id="rede" role="status" hidden></p>
+  <button class="projeto" id="projeto" title="Modelos deste projeto">Carregando…</button>
+  <button type="button" class="rede" id="rede" aria-live="polite" hidden></button>
   <nav class="areas" aria-label="Áreas do projeto"><button class="bt claro ic" id="bt-buscar" aria-label="Buscar no projeto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Buscar</span></button><button class="bt claro larga" data-area="tarefas">Ajustes</button><button class="bt claro larga" data-area="checklists">Checklists</button><button class="bt claro larga" data-area="documentos">Documentos</button><button class="bt cheio" data-area="menu">Menu</button></nav>
   <input type="file" id="arquivo" accept=".ifc" multiple hidden>
 </header>
@@ -71,8 +72,9 @@
   <div class="linha camadas" id="camadas" role="group" aria-label="Disciplinas"></div>
 </footer>
 <section class="inicio" id="inicio" hidden></section>
-<div class="espera" id="espera"><p id="espera-txt">Abrindo o projeto…</p><progress id="espera-p" max="1" value="0"></progress></div>
+<div class="espera" id="espera"><p id="espera-txt">Abrindo o projeto…</p><progress id="espera-p" max="1" value="0" aria-label="Andamento"></progress><div class="acoes" id="espera-b"></div></div>
 <p class="aviso" id="aviso" role="status" hidden></p>
+<script vite-ignore src="./partida.js"></script>
 <script type="module" src="./src/app.js"></script>
 </body>
 </html>
